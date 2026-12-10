@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Controle de Frota & Comissão</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a; --primary-light: #2563eb;
+            --success: #16a34a; --warning: #d97706; --danger: #dc2626;
+            --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        html, body { max-width: 100%; overflow-x: hidden; margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        header {
+            background: var(--primary); color: white; padding: 14px 16px;
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        header h1 { margin: 0; font-size: 1.2rem; }
+        .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        button, .btn-file {
+            border: none; border-radius: 8px; padding: 10px 12px; font-size: 0.9rem;
+            font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-primary { background: var(--primary-light); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-light { background: white; color: var(--primary); }
+        .btn-sm { padding: 6px 9px; font-size: 0.82rem; }
+        .btn-big { width: 100%; justify-content: center; padding: 13px; font-size: 1rem; margin-top: 10px; }
+        nav {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+            gap: 6px; padding: 10px; background: #e2e8f0; border-bottom: 1px solid var(--border);
+        }
+        nav button { background: white; color: var(--text); justify-content: center; padding: 10px 6px; border: 2px solid transparent; }
+        nav button.active { border-color: var(--primary-light); background: #eff6ff; color: var(--primary); }
+        .container { width: 100%; max-width: 1100px; margin: 14px auto; padding: 0 10px; }
+        .tab-content { display: none; width: 100%; }
+        .tab-content.active { display: block; }
+        .card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; border: 1px solid #e2e8f0; width: 100%; min-width: 0; }
+        .card h2 { margin-top: 0; font-size: 1.08rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #475569; }
+        input, select { padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.98rem; background: #fff; width: 100%; }
+        .input-with-btn { display: flex; gap: 6px; }
+        .input-with-btn input { flex: 1; }
+        .helper-text { font-size: 0.78rem; color: #16a34a; margin-top: 3px; font-weight: 600; min-height: 16px; }
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        th { background: #f8fafc; font-weight: 700; color: #334155; }
+        #tabela-documentos td:first-child { white-space: normal; min-width: 170px; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
+        .badge-danger { background: #fee2e2; color: #b91c1c; }
+        .badge-warning { background: #fef3c7; color: #b45309; }
+        .badge-success { background: #dcfce7; color: #15803d; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; margin-top: 12px; }
+        .kpi-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        .kpi-box span { font-size: 0.8rem; color: #64748b; display: block; }
+        .kpi-box strong { font-size: 1.15rem; color: var(--primary); display: block; margin-top: 4px; }
+        .kpi-highlight { background: #dcfce7; border-color: #86efac; }
+        .kpi-highlight strong { color: #15803d; font-size: 1.45rem; }
+        .check-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: #f8fafc; }
+        .check-btn input { width: auto; }
+        @media print {
+            header, nav, .no-print, .ocultar-no-pdf { display: none !important; }
+            body { background: white; padding: 0; margin: 0; }
+            .container { max-width: 100% !important; width: 100% !important; margin: 0; padding: 0; }
+            .tab-content { display: none !important; }
+            .tab-content.active { display: block !important; }
+            .card { border: none; box-shadow: none; padding: 4px 0; margin-bottom: 10px; }
+            .table-responsive {
+                max-height: none !important;
+                overflow: visible !important;
+                border: none !important;
+            }
+            table { width: 100% !important; font-size: 0.72rem !important; table-layout: auto; }
+            th, td { padding: 4px 5px !important; white-space: normal !important; word-break: break-word; }
+        }
+        .autocomplete-box { position: relative; }
+.autocomplete-list {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 500;
+    background: white; border: 1px solid #94a3b8; border-radius: 6px;
+    max-height: 160px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    display: none;
+}
+.autocomplete-item { padding: 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 0.92rem; }
+.autocomplete-item:hover { background: #eff6ff; color: #1e3a8a; font-weight: 600; }
+.table-responsive {
+    max-height: 390px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+.table-responsive thead th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    z-index: 2;
+}
+
+    </style>
+</head>
+<body>
+    <!-- TELA DE LOGIN / CADASTRO SUPABASE -->
+<div id="tela-login" style="display:flex; position:fixed; inset:0; background:#1e3a8a; z-index:2000; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:380px; margin:0; box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+        <h2 style="text-align:center; font-size:1.3rem;">🚛 Gestão de Frota</h2>
+        <p style="text-align:center; font-size:0.85rem; color:#64748b; margin-top:-4px;">Entre com sua conta para sincronizar seus dados na nuvem</p>
+        <div class="form-group" style="margin-bottom:10px;">
+            <label>Seu E-mail</label>
+            <input type="email" id="login-email" placeholder="motorista@email.com">
+        </div>
+                <div class="form-group" style="margin-bottom:14px;">
+            <label>Sua Senha (mínimo 6 caracteres)</label>
+            <div style="position:relative; display:flex; align-items:center;">
+                <input type="password" id="login-senha" placeholder="******" style="padding-right:42px;">
+                <button type="button" onclick="alternarVisibilidadeSenha('login-senha', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
+            </div>
+        </div>
+        <button type="button" class="btn-primary btn-big" onclick="fazerLogin()">🔓 Entrar no Aplicativo</button>
+        <button type="button" class="btn-success btn-big" style="margin-top:8px;" onclick="criarContaMotorista()">➕ Primeiro Acesso (Criar Conta)</button>
+        <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%;">🔑 Esqueci minha senha</button>
+        <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
+    </div>
+</div>
+<header>
+    <div>
+        <h1>🚛 Gestão de Frota <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.75rem; background:#16a34a; padding:2px 7px; border-radius:10px; vertical-align:middle;">☁️ Online</span></h1>
+        <div style="display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap;">
+            <small>Veículo:</small>
+            <select id="select-veiculo-ativo" style="padding:4px 8px; font-size:0.85rem; width:auto; font-weight:bold; color:#1e3a8a;" onchange="trocarVeiculoAtivo()"></select>
+            <button type="button" class="btn-light btn-sm admin-only" style="display:none; padding:4px 8px;" onclick="novoVeiculo()">+ Placa</button>
+            <button type="button" class="btn-warning btn-sm admin-only" style="display:none; padding:4px 8px;" onclick="vincularPorPeriodo()">🔗 Vincular</button>
+        </div>
+    </div>
+    <div class="header-actions no-print">
+       <button class="btn-success" onclick="abrirModalExportar()">📤 Exportar</button>
+        <button id="btn-toggle-admin" class="btn-light" onclick="alternarModoAdmin()">🔒 Admin</button>
+        <label class="btn-file btn-light admin-only" style="display:none;">📂 Importar
+            <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
+        </label>
+        <button class="btn-light admin-only" style="display:none;" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtd-lixeira">0</span>)</button>
+        <button class="btn-danger admin-only" style="display:none;" onclick="limparBase()">⚠️ Zerar</button>
+        <button class="btn-warning admin-only" style="display:none;" onclick="abrirModalRegras()">📐 Parâmetros</button>
+        <button class="btn-light admin-only" style="display:none;" onclick="alterarSenhaAdmin()">🔑 Senha Admin</button>
+        <button class="btn-danger admin-only" style="display:none;" onclick="encerrarContaDefinitivo()">❌ Encerrar Conta</button>
+        <button class="btn-danger" onclick="sairDaConta()">🚪 Sair</button>
+    </div>
+</header>
+<nav class="no-print">
+    <button class="active" onclick="abrirAba('viagens', this)">🛣️ 1. Viagens</button>
+    <button onclick="abrirAba('abastecimentos', this)">⛽ 2. Abastecer</button>
+    <button onclick="abrirAba('macros', this)">⏱️ 3. Jornada</button>
+    <button onclick="abrirAba('diarias', this)">🍽️ 4. Diárias</button>
+    <button onclick="abrirAba('documentos', this)">📄 5. Docs</button>
+    <button onclick="abrirAba('comissao', this)">💰 6. Comissão</button>
+    <button onclick="abrirAba('rotogramas', this)">⚙️ Rotas</button>
+</nav>
+<div class="container">
+    <!-- ABA 1: VIAGENS -->
+    <div id="viagens" class="tab-content active">
+        <div class="card no-print">
+            <h2>Registrar Nova Viagem / Trecho</h2>
+            <input type="hidden" id="v-edit-id" value="">
+            <div class="grid-form">
+                <div class="form-group"><label>Data/Hora Saída</label><input type="datetime-local" id="v-data-saida"></div>
+                <div class="form-group autocomplete-box"><label>Cidade Origem</label><input type="text" id="v-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-origem" class="autocomplete-list"></div></div>
+                <div class="form-group autocomplete-box"><label>Cidade Destino</label><input type="text" id="v-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-destino" class="autocomplete-list"></div></div>
+                <div class="form-group autocomplete-box"><label>Cliente</label><input type="text" id="v-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes'); buscarRotograma()" onblur="this.value = padronizarTexto(this.value); buscarRotograma()">
+                <div id="sug-v-cliente" class="autocomplete-list"></div></div>
+                <div class="form-group"><label>Empresa (Carregamento)</label><input type="text" id="v-empresa"></div>
+                <div class="form-group"><label>Km Saída</label><input type="text" inputmode="numeric" id="v-km-saida" oninput="this.value = formatarMilhar(this.value)"></div>
+                <div class="form-group"><label>Km Chegada (Vazio = em aberto)</label><input type="text" inputmode="numeric" id="v-km-chegada" oninput="this.value = formatarMilhar(this.value)"></div>
+                <div class="form-group"><label>Data/Hora Chegada</label><input type="datetime-local" id="v-data-chegada"></div>
+                <div class="form-group"><label>CTRC / NF (Vazio = sem carga)</label><input type="text" inputmode="text" id="v-ctrc" placeholder="Ex: 12345 / 239" oninput="this.value = limparCTRC(this.value); buscarRotograma()"></div>
+            <div class="form-group"><label>Valor Frete (R$)</label><input type="text" inputmode="numeric" id="v-frete" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Imposto CT-e (R$)</label><input type="text" inputmode="numeric" id="v-imposto" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Km Rotograma (Editável)</label><input type="text" inputmode="numeric" id="v-rotograma" oninput="this.value = formatarMilhar(this.value)"></div>
+            </div>
+            <button id="btn-salvar-viagem" class="btn-primary btn-big" onclick="adicionarViagem()">✅ Salvar Viagem</button>
+            <button id="btn-cancelar-viagem" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoViagem()">❌ Cancelar Edição</button></div>
+            <div class="card">
+            <h2>Histórico de Viagens</h2>
+            <div class="table-responsive">
+                <table id="tabela-viagens">
+                    <thead><tr><th>Saída</th><th>Origem ➔ Destino</th><th>Cliente</th><th>CTRC/NF</th><th>Km Real</th><th>Rotog.</th><th>Frete</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 2: ABASTECIMENTOS -->
+    <div id="abastecimentos" class="tab-content">
+        <div class="card no-print">
+            <h2>Lançar Abastecimento</h2>
+            <input type="hidden" id="a-edit-id" value="">
+            <div class="grid-form">
+                <div class="form-group"><label>Data</label><input type="date" id="a-data"></div>
+                <div class="form-group"><label>Posto / Garagem</label><input type="text" id="a-posto"></div>
+                <div class="form-group"><label>Odômetro (Km)</label><input type="text" inputmode="numeric" id="a-km" oninput="this.value = formatarMilhar(this.value)"></div>
+            <div class="form-group"><label>Combustível (Litros)</label><input type="text" inputmode="numeric" id="a-litros" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Valor Total (R$)</label><input type="text" inputmode="numeric" id="a-valor" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            </div>
+            <button id="btn-salvar-abast" class="btn-primary btn-big" onclick="adicionarAbastecimento()">⛽ Salvar Abastecimento</button>
+            <button id="btn-cancelar-abast" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoAbast()">❌ Cancelar Edição</button>
+        </div>
+        <div class="card">
+            <h2>Histórico de Abastecimentos</h2>
+            <div class="table-responsive">
+                <table id="tabela-abastecimentos">
+                    <thead><tr><th>Data</th><th>Posto</th><th>Km</th><th>Diesel (L)</th><th>Arla (L)</th><th>Total (R$)</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+       <!-- ABA 3: MACROS DE JORNADA -->
+    <div id="macros" class="tab-content">
+        <div class="card no-print driver-only">
+            <h2>⏱️ Registrar Macro de Jornada</h2>
+            <div class="grid-form">
+                <div class="form-group"><label>Data e Hora</label><div class="input-with-btn"><input type="datetime-local" id="j-datahora"><button type="button" class="btn-primary btn-sm" onclick="setAgoraJornada()">Agora</button></div></div>
+                <div class="form-group"><label>Macro</label><select id="j-macro"></select></div>
+                <div class="form-group"><label>Observação (Opcional)</label><input type="text" id="j-obs" placeholder="Ex: Cliente / Posto"></div>
+            </div>
+            <div style="margin-top:10px;">
+                <label class="check-btn"><input type="checkbox" id="j-feriado"> Marcar data como Feriado (Hora 100%)</label>
+            </div>
+            <button class="btn-success btn-big" onclick="registrarMacroJornada()">⏱️ Registrar Macro</button>
+        </div>
+
+        <div class="card no-print admin-only" style="display:none;">
+            <h2>⚙️ Configurar Macros (Adicionar ou Alterar)</h2>
+            <div class="grid-form">
+                <div class="form-group"><label>Nome da Macro</label><input type="text" id="jm-nome" placeholder="Ex: Abastecimento"></div>
+                <div class="form-group">
+                    <label>Regra de Cálculo</label>
+                    <select id="jm-tipo">
+                        <option value="trabalho">Direção / Trabalho Efetivo (100%)</option>
+                        <option value="espera">Espera / Carga / Descarga (Peso 30%)</option>
+                        <option value="descanso">Descanso / Parada / Fim (0%)</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn-primary btn-big" onclick="salvarTipoMacro()">➕ Salvar / Atualizar Macro</button>
+            <div id="lista-macros-config" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <div class="card admin-only" style="display:none;">
+            <h2>📊 Resumo Trabalhista & Fechamento de Horas</h2>
+            <div class="grid-form no-print" style="margin-bottom:10px;">
+                <div class="form-group"><label>De</label><input type="date" id="j-filtro-ini" onchange="renderizarJornada()"></div>
+                <div class="form-group"><label>Até</label><input type="date" id="j-filtro-fim" onchange="renderizarJornada()"></div>
+            </div>
+            <div class="kpi-grid">
+                <div class="kpi-box"><span>Horas Normais (até 8h/dia)</span><strong id="jh-normal">00:00</strong></div>
+                <div class="kpi-box"><span>Hora Extra 50%</span><strong id="jh-extra50" style="color:var(--warning)">00:00</strong></div>
+                <div class="kpi-box"><span>Hora Extra 100% (Dom/Fer)</span><strong id="jh-extra100" style="color:var(--danger)">00:00</strong></div>
+                <div class="kpi-box"><span>Espera / Carga (Peso 30%)</span><strong id="jh-espera30" style="color:var(--primary-light)">00:00</strong></div>
+                <div class="kpi-box">
+    <span>Horas de Descanso / Refeição</span>
+    <strong id="jh-descanso" style="color:#dc2626;">00:00</strong>
+</div>
+                <div class="kpi-box kpi-highlight"><span>Total Equivalente (Pagar)</span><strong id="jh-total-pagar">00:00</strong></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Linha do Tempo das Macros</h2>
+            <div class="table-responsive">
+                <table id="tabela-jornada-eventos">
+                    <thead><tr><th>Data/Hora</th><th>Macro</th><th>Categoria</th><th>Duração</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 4: DIÁRIAS -->
+    <div id="diarias" class="tab-content">
+        <div class="card no-print">
+            <h2>Marcar Diária do Dia</h2>
+            <input type="hidden" id="d-edit-id" value="">
+            <div class="grid-form" style="align-items: end;">
+                <div class="form-group"><label>Data</label><input type="date" id="d-data"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <label class="check-btn"><input type="checkbox" id="d-almoco" checked> Almoço</label>
+                    <label class="check-btn"><input type="checkbox" id="d-janta" checked> Janta</label>
+                    <label class="check-btn"><input type="checkbox" id="d-pernoite" checked> Pernoite</label>
+                </div>
+                <button id="btn-salvar-diaria" class="btn-primary" onclick="adicionarDiaria()">➕ Lançar Diária</button>
+                <button id="btn-cancelar-diaria" type="button" class="btn-danger" style="display:none;" onclick="cancelarEdicaoDiaria()">❌ Cancelar</button>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Resumo de Diárias (<span id="total-diarias-valor">R$ 0,00</span>)</h2>
+            <div class="grid-form no-print" style="margin-bottom:10px;">
+                <div class="form-group"><label>Filtrar De:</label><input type="date" id="d-filtro-ini" onchange="renderizarTudo()"></div>
+                <div class="form-group"><label>Até:</label><input type="date" id="d-filtro-fim" onchange="renderizarTudo()"></div>
+                <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('d-filtro-ini').value=''; document.getElementById('d-filtro-fim').value=''; renderizarTudo();">🔄 Limpar Filtro</button>
+            </div>
+            <div class="table-responsive">
+                <table id="tabela-diarias">
+                    <thead><tr><th>Data</th><th>Almoço</th><th>Janta</th><th>Pernoite</th><th>Total</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 5: DOCUMENTOS -->
+    <div id="documentos" class="tab-content">
+        <div class="card no-print">
+            <h2>Dados do Conjunto (Placas & Pesos)</h2>
+            <div class="grid-form">
+                <div class="form-group"><label>Placas</label><input type="text" id="cfg-placas" placeholder="Ex: ABC1D23 / XYZ9876" oninput="this.value = limparPlacasTexto(this.value)" onchange="salvarConfig()"></div>
+            <div class="form-group"><label>Tara (kg)</label><input type="text" inputmode="numeric" id="cfg-tara" oninput="calcularPesosConjunto('tara')" onchange="salvarConfig()"></div>
+            <div class="form-group"><label>Lotação (kg)</label><input type="text" inputmode="numeric" id="cfg-lotacao" oninput="calcularPesosConjunto('lotacao')" onchange="salvarConfig()"></div>
+            <div class="form-group"><label>PBTC (kg)</label><input type="text" inputmode="numeric" id="cfg-pbtc" oninput="calcularPesosConjunto('pbtc')" onchange="salvarConfig()"></div>
+            </div>
+        </div>
+        <div class="card no-print">
+            <h2>Cadastrar Documento / Equipamento / Curso</h2>
+            <input type="hidden" id="doc-edit-id" value="">
+            <div class="grid-form">
+                <div class="form-group"><label>Documento / Equipamento</label><input type="text" id="doc-nome"></div>
+                <div class="form-group"><label>Data Emissão / Troca</label><input type="date" id="doc-troca"></div>
+                <div class="form-group"><label>Validade (Vazio = não vence)</label><input type="date" id="doc-validade"></div>
+            </div>
+            <button id="btn-salvar-doc" class="btn-primary btn-big" onclick="adicionarDocumento()">📄 Salvar Documento</button>
+            <button id="btn-cancelar-doc" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoDoc()">❌ Cancelar Edição</button>
+        </div>
+        <div class="card">
+            <h2>Vencimentos (Ordenados por Urgência)</h2>
+            <div class="table-responsive">
+                <table id="tabela-documentos">
+                    <thead><tr><th>Documento</th><th>Emissão</th><th>Validade</th><th>Status</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 6: COMISSÃO -->
+    <div id="comissao" class="tab-content">
+        <div class="card">
+            <h2>Fechamento de Comissão por Período</h2>
+            <div class="grid-form no-print">
+            <div class="form-group">
+                <label>Veículo para Cálculo</label>
+                <select id="c-veiculo" onchange="calcularComissao()">
+                    <option value="TODOS">Todos os Veículos (Soma Geral)</option>
+                </select>
+            </div>
+                <div class="form-group"><label>Data Inicial</label><input type="date" id="c-inicio" onchange="calcularComissao()"></div>
+                <div class="form-group"><label>Data Final</label><input type="date" id="c-fim" onchange="calcularComissao()"></div>
+                <div class="form-group"><label>Violações Vel. / Freada Brusca</label><input type="number" id="c-violacoes" value="0" onchange="calcularComissao()"></div>
+                <div class="form-group"><label>Violações Cerca Eletr.</label><input type="number" id="c-cerca" value="0" onchange="calcularComissao()"></div>
+            </div>
+            <p id="print-periodo-titulo" style="font-weight:bold; color:#1e3a8a; margin-top:10px;"></p>
+            <div class="kpi-grid">
+                <div class="kpi-box"><span>Km Total / Carregado / Vazio</span><strong id="res-kms">0 / 0 / 0 km</strong></div>
+                <div class="kpi-box"><span>Meta Consumo vs. Realizado</span><strong id="res-consumo">0 L vs 0 L</strong></div>
+                <div class="kpi-box"><span>Média Meta vs. Alcançada</span><strong id="res-medias">0.00 vs 0.00 km/L</strong></div>
+                <div class="kpi-box"><span>Resultado (%) / Índice</span><strong id="res-indice">0.00% (0.0%)</strong></div>
+                <div class="kpi-box"><span>Frete Total / Imposto / Líquido</span><strong id="res-frete-liq">R$ 0,00</strong></div>
+                <div class="kpi-box"><span>Combustível + Arla (R$)</span><strong id="res-combustivel-rs">R$ 0,00</strong></div>
+                <div class="kpi-box"><span>Base Líquida (s/ Comb. e 2% Seg.)</span><strong id="res-base">R$ 0,00</strong></div>
+                <div class="kpi-box"><span>Bônus Telemetria</span><strong id="res-bonus">R$ 333,00</strong></div>
+                <div class="kpi-box kpi-highlight"><span>COMISSÃO TOTAL</span><strong id="res-comissao-total">R$ 0,00</strong></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Viagens Carregadas no Período (<span id="qtd-v-periodo">0</span>)</h2>
+            <div class="table-responsive">
+                <table id="tabela-comissao-viagens">
+                    <thead><tr><th>Saída</th><th>Origem ➔ Destino</th><th>Cliente</th><th>CTRC/NF</th><th>Km Real</th><th>Rotog.</th><th>Frete</th><th>Imposto</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Abastecimentos no Período (<span id="qtd-a-periodo">0</span>)</h2>
+            <div class="table-responsive">
+                <table id="tabela-comissao-abast">
+                    <thead><tr><th>Data</th><th>Posto</th><th>Km</th><th>Diesel (L)</th><th>Arla (L)</th><th>Valor (R$)</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 7: ROTOGRAMAS -->
+    <div id="rotogramas" class="tab-content">
+        <div class="card no-print">
+            <h2>Tabela de Rotogramas (Atualiza também ao lançar viagens)</h2>
+            <div class="grid-form">
+                <div class="form-group"><label>Origem</label><input type="text" id="r-origem" onblur="this.value = padronizarCidadeUF(this.value)"></div>
+                <div class="form-group"><label>Destino</label><input type="text" id="r-destino" onblur="this.value = padronizarCidadeUF(this.value)"></div>
+                <div class="form-group"><label>Cliente</label><input type="text" id="r-cliente" onblur="this.value = padronizarTexto(this.value)">
+                </div>
+                <div class="form-group"><label>Distância (Km)</label><input type="text" inputmode="numeric" id="r-km" oninput="this.value = formatarMilhar(this.value)">
+                </div>
+            </div>
+            <button class="btn-primary btn-big" onclick="adicionarRotograma()">🗺️ Salvar Rota</button>
+        </div>
+        <div class="card">
+            <h2>Rotas Cadastradas (<span id="qtd-rotas">0</span>)</h2>
+            <div class="form-group no-print" style="margin-bottom:10px; max-width:320px;">
+                <label>Filtrar Rotas Cadastradas</label>
+                <select id="filtro-rotograma" onchange="renderizarTudo()">
+                    <option value="TODAS">📋 Todas as Rotas</option>
+                    <option value="ESTIMADAS">⚠️ Apenas Estimadas (Atualizar Km)</option>
+                </select>
+            </div>
+            <div class="table-responsive">
+                <table id="tabela-rotogramas">
+                    <thead><tr><th>Origem</th><th>Destino</th><th>Cliente</th><th>Distância</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<datalist id="lista-origens"></datalist><datalist id="lista-destinos"></datalist><datalist id="lista-clientes"></datalist>
+<script>
+let db = JSON.parse(localStorage.getItem('frotaAppDB')) || {
+    config: { placas: '', tara: '', lotacao: '', pbtc: '', almoco: 42.20, janta: 42.20, pernoite: 25.30 },
+    viagens: [], abastecimentos: [], macros: [], diarias: [], documentos: [], rotogramas: []
+};
+const SUPABASE_URL = 'https://stnkfvnifmvakvnzjwfn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_9fF0zC_DRM0GzNlAlWPSfA_6qd1-BwD';
+const sb = (typeof supabase !== 'undefined' && !SUPABASE_URL.includes('COLE_SUA')) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let usuarioAtual = null;
+const MACROS_PADRAO = [
+        { nome: 'Início de jornada', tipo: 'descanso' },
+        { nome: 'Reinício', tipo: 'trabalho' },
+        { nome: 'Parada', tipo: 'descanso' },
+        { nome: 'Refeição', tipo: 'descanso' },
+        { nome: 'Fim de Jornada', tipo: 'descanso' },
+        { nome: 'Pernoite', tipo: 'descanso' },
+        { nome: 'Início de Carregamento', tipo: 'espera' },
+        { nome: 'Início de descarga', tipo: 'espera' },
+        { nome: 'Aguardando Carregamento', tipo: 'espera' },
+        { nome: 'Aguardando Descarga', tipo: 'espera' }
+    ];
+async function iniciarSessao() {
+    const st = document.getElementById('login-status');
+    if (st) st.innerText = '';
+    if (!sb) { document.getElementById('tela-login').style.display = 'none'; return; }
+
+    const usuarioSalvo = localStorage.getItem('frotaUsuarioSalvo');
+    if (usuarioSalvo && !navigator.onLine) {
+        usuarioAtual = JSON.parse(usuarioSalvo);
+        document.getElementById('tela-login').style.display = 'none';
+        const badge = document.getElementById('status-nuvem');
+        if (badge) { badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b'; }
+        return;
+    }
+
+    try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+            usuarioAtual = session.user;
+            localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
+            document.getElementById('tela-login').style.display = 'none';
+            await carregarDadosDaNuvem();
+        } else if (usuarioSalvo) {
+            usuarioAtual = JSON.parse(usuarioSalvo);
+            document.getElementById('tela-login').style.display = 'none';
+        }
+    } catch (e) {
+        if (usuarioSalvo) {
+            usuarioAtual = JSON.parse(usuarioSalvo);
+            document.getElementById('tela-login').style.display = 'none';
+        }
+    }
+}
+
+async function fazerLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-senha').value;
+    const st = document.getElementById('login-status');
+
+    if (!navigator.onLine) {
+        st.innerText = '📴 Sem sinal de internet. Conecte-se para entrar na conta.';
+        return;
+    }
+    if (!sb) {
+        st.innerText = '⚠️ Servidor indisponível. Recarregue a página com internet.';
+        return;
+    }
+
+    st.innerText = 'Conectando...';
+    try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+            st.innerText = error.message.toLowerCase().includes('fetch') ? '📴 Sem conexão com a internet.' : 'Erro: E-mail ou senha inválidos.';
+            return;
+        }
+        usuarioAtual = data.user;
+        localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
+        st.innerText = '';
+        document.getElementById('tela-login').style.display = 'none';
+        await carregarDadosDaNuvem();
+    } catch (err) {
+        st.innerText = '📴 Falha de conexão. Verifique sua internet e tente novamente.';
+    }
+}
+async function recuperarSenhaMotorista() {
+    const email = document.getElementById('login-email').value.trim();
+    const st = document.getElementById('login-status');
+    if (!email) {
+        st.style.color = '#dc2626';
+        st.innerText = 'Digite seu e-mail acima primeiro e toque em "Esqueci minha senha".';
+        return;
+    }
+    if (!navigator.onLine || !sb) {
+        st.style.color = '#dc2626';
+        st.innerText = '📴 Conecte-se à internet para solicitar a redefinição de senha.';
+        return;
+    }
+    st.style.color = '#d97706';
+    st.innerText = 'Enviando link de recuperação...';
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) {
+        st.style.color = '#dc2626';
+        st.innerText = 'Erro: ' + error.message;
+    } else {
+        st.style.color = '#16a34a';
+        st.innerText = '📩 Link enviado! Verifique seu e-mail (e a caixa de Spam) para criar uma nova senha.';
+    }
+}
+async function criarContaMotorista() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-senha').value;
+    const st = document.getElementById('login-status');
+    if (password.length < 6) { st.innerText = 'A senha deve ter pelo menos 6 dígitos.'; return; }
+    st.innerText = 'Criando sua conta...';
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) { st.innerText = 'Erro ao criar conta: ' + error.message; return; }
+    usuarioAtual = data.user;
+    document.getElementById('tela-login').style.display = 'none';
+    salvarDB();
+    alert('✅ Conta criada com sucesso! Seus dados agora estão protegidos na nuvem.');
+}
+
+async function carregarDadosDaNuvem() {
+    if (!sb || !usuarioAtual) return;
+    const badge = document.getElementById('status-nuvem');
+
+    // Só envia antes de baixar se realmente houver dados locais pendentes (nunca envia banco vazio!)
+    const temDadosLocais = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0;
+    if (localStorage.getItem('frotaPendenteNuvem') === 'true' && temDadosLocais) {
+        await salvarNaNuvem();
+        return;
+    }
+
+    if (!navigator.onLine) {
+        badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b';
+        return;
+    }
+
+    badge.innerText = '⏳ Baixando dados...'; badge.style.background = '#d97706';
+    try {
+        const { data, error } = await sb.from('frota_backups').select('dados').eq('user_id', usuarioAtual.id).maybeSingle();
+
+        if (error) {
+            badge.innerText = '⚠️ Erro ao ler nuvem'; badge.style.background = '#dc2626';
+            alert('Erro ao carregar dados da nuvem: ' + error.message);
+            return;
+        }
+
+        if (data && data.dados) {
+            // Garante que todas as listas existam mesmo em backups antigos
+            db = Object.assign({
+                veiculoAtivo: 'PADRAO',
+                veiculos: ['PADRAO'],
+                config: { comissao: 12, mediaMeta: 2.5, almoco: 30, janta: 30, pernoite: 50, placas: '', tara: 0, lotacao: 0, pbtc: 0 },
+                viagens: [], abastecimentos: [], macros: [], diarias: [], documentos: [], rotogramas: [], lixeira: [], regrasVigencia: []
+            }, data.dados);
+
+            localStorage.removeItem('frotaPendenteNuvem');
+            localStorage.setItem('frotaAppDB', JSON.stringify(db));
+            renderizarTudo();
+            badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
+        } else {
+            // Primeiro acesso da conta (ainda não existe registro no servidor)
+            await salvarNaNuvem(true);
+        }
+    } catch (e) {
+        badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b';
+    }
+}
+
+async function salvarNaNuvem(forcarVazio = false) {
+    if (!sb || !usuarioAtual) return;
+    const badge = document.getElementById('status-nuvem');
+
+    // Proteção: impede que uma tela vazia sobrescreva dados reais na nuvem sem querer
+    const temDados = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0 || (db.diarias?.length || 0) > 0 || (db.documentos?.length || 0) > 0;
+    if (!temDados && !forcarVazio) return;
+
+    localStorage.setItem('frotaPendenteNuvem', 'true');
+
+    if (!navigator.onLine) {
+        badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+        return;
+    }
+
+    badge.innerText = '⏳ Salvando...'; badge.style.background = '#d97706';
+    try {
+        const { error } = await sb.from('frota_backups').upsert({
+            user_id: usuarioAtual.id,
+            dados: db,
+            atualizado_em: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+        if (error) {
+            badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+        } else {
+            localStorage.removeItem('frotaPendenteNuvem');
+            badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
+        }
+    } catch (err) {
+        badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+    }
+}
+
+async function sairDaConta() {
+    if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
+        if (navigator.onLine && sb && usuarioAtual) {
+            await salvarNaNuvem();
+        }
+        if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
+            alert('⚠️ Você tem lançamentos que ainda não subiram para a nuvem!\n\nVerifique sua conexão com a internet e aguarde o selo verde "☁️ Salvo na Nuvem" aparecer no topo antes de sair.');
+            return;
+        }
+    }
+
+    if (!confirm('Sair da conta neste aparelho?\n(Seus dados continuam salvos na nuvem e voltam quando você entrar novamente)')) return;
+
+    localStorage.removeItem('frotaAppDB');
+    localStorage.removeItem('frotaUsuarioSalvo');
+    localStorage.removeItem('frotaPendenteNuvem');
+    Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
+    usuarioAtual = null;
+
+    const telaLogin = document.getElementById('tela-login');
+    if (telaLogin) telaLogin.style.display = 'flex';
+
+    try { if (sb) await sb.auth.signOut(); } catch (e) {}
+    location.reload();
+}
+function salvarDB() {
+    localStorage.setItem('frotaAppDB', JSON.stringify(db));
+    renderizarTudo();
+    salvarNaNuvem();
+}
+let modoAdminAtivo = false;
+
+function alternarVisibilidadeSenha(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const oculto = inp.type === 'password';
+    inp.type = oculto ? 'text' : 'password';
+    btn.innerText = oculto ? '🙈' : '👁️';
+}
+
+function pedirSenhaOculta(titulo, descricao, mostrarEsqueci = false) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('modal-senha-admin');
+        const inp = document.getElementById('input-senha-admin');
+        document.getElementById('titulo-modal-admin').innerText = titulo;
+        document.getElementById('desc-modal-admin').innerText = descricao;
+        document.getElementById('btn-esqueci-admin').style.display = mostrarEsqueci ? 'block' : 'none';
+        inp.value = '';
+        inp.type = 'password';
+        modal.style.display = 'flex';
+        setTimeout(() => inp.focus(), 50);
+        
+        window.fecharModalAdmin = () => { modal.style.display = 'none';
+            resolve(null); };
+        document.getElementById('btn-confirmar-admin').onclick = () => {
+            const val = inp.value;
+            modal.style.display = 'none';
+            resolve(val);
+        };
+    });
+}
+
+async function alternarModoAdmin() {
+    if (!modoAdminAtivo) {
+        if (!db.senhaAdmin) {
+            const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha pessoal (mínimo 4 dígitos) para proteger as configurações:');
+            if (nova === null) return;
+            if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
+            db.senhaAdmin = nova.trim();
+            salvarDB();
+            alert('✅ Senha Admin cadastrada com sucesso!');
+        } else {
+            const senha = await pedirSenhaOculta('🔐 Acesso Administrador', 'Digite sua senha de Administrador:', true);
+            if (senha === null) return;
+            if (senha !== db.senhaAdmin) {
+                alert('❌ Senha Admin incorreta!');
+                return;
+            }
+        }
+        modoAdminAtivo = true;
+    } else {
+        modoAdminAtivo = false;
+    }
+    document.querySelectorAll('.admin-only').forEach(el => {
+    if (!modoAdminAtivo) {
+        el.style.display = 'none';
+    } else {
+        el.style.display = el.classList.contains('card') ? 'block' : 'inline-flex';
+    }
+});
+document.querySelectorAll('.driver-only').forEach(el => el.style.display = modoAdminAtivo ? 'none' : 'block');
+    const btn = document.getElementById('btn-toggle-admin');
+    btn.innerText = modoAdminAtivo ? '🔓 Sair Admin' : '🔒 Admin';
+    btn.className = modoAdminAtivo ? 'btn-warning' : 'btn-light';
+}
+
+async function alterarSenhaAdmin() {
+    const atual = await pedirSenhaOculta('🔑 Alterar Senha Admin', 'Digite sua senha Admin atual:');
+    if (atual === null) return;
+    if (atual !== db.senhaAdmin) { alert('❌ Senha atual incorreta!'); return; }
+    
+    const nova = await pedirSenhaOculta('🔑 Nova Senha Admin', 'Digite a NOVA senha Admin (mínimo 4 dígitos):');
+    if (nova === null) return;
+    if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
+    
+    db.senhaAdmin = nova.trim();
+    salvarDB();
+    alert('✅ Senha Admin alterada e salva na nuvem!');
+}
+
+async function recuperarSenhaAdmin() {
+    if (typeof fecharModalAdmin === 'function') fecharModalAdmin();
+    if (!navigator.onLine || !sb || !usuarioAtual) {
+        alert('📴 Conecte-se à internet para validar sua conta e redefinir a senha Admin.');
+        return;
+    }
+    const senhaLogin = await pedirSenhaOculta('🔑 Recuperar Senha Admin', `Confirme a senha de LOGIN da conta (${usuarioAtual.email}):`);
+    if (!senhaLogin) return;
+    
+    const { error } = await sb.auth.signInWithPassword({ email: usuarioAtual.email, password: senhaLogin });
+    if (error) { alert('❌ Senha de login incorreta.'); return; }
+    
+    const novaAdmin = await pedirSenhaOculta('🔑 Nova Senha Admin', 'Conta confirmada! Crie sua nova senha Admin (mínimo 4 dígitos):');
+    if (!novaAdmin || novaAdmin.trim().length < 4) {
+        if (novaAdmin !== null) alert('A senha deve ter pelo menos 4 caracteres.');
+        return;
+    }
+    db.senhaAdmin = novaAdmin.trim();
+    salvarDB();
+    alert('✅ Nova senha Admin salva com sucesso!');
+}
+
+function limparLixeiraExpirada() {
+    if (!db.lixeira) db.lixeira = [];
+    const trintaDiasMs = 30 * 24 * 60 * 60 * 1000;
+    const agora = Date.now();
+    db.lixeira = db.lixeira.filter(entry => (agora - entry.timestamp) <= trintaDiasMs);
+}
+async function limparBase() {
+    if (!confirm('⚠️ ATENÇÃO TOTAL!\n\nIsso vai apagar TODAS as viagens, abastecimentos, diárias, jornadas, documentos, rotogramas e vigências desta conta.\n\nDeseja realmente ZERAR tudo?')) return;
+    if (!confirm('Confirma pela segunda vez? Essa ação limpa toda a base atual.')) return;
+
+    const senhaAtualAdmin = db.senhaAdmin || '';
+    db = {
+        senhaAdmin: senhaAtualAdmin,
+        veiculoAtivo: 'PADRAO',
+        veiculos: ['PADRAO'],
+        config: { comissao: 12, mediaMeta: 2.5, almoco: 30, janta: 30, pernoite: 50, placas: '', tara: 0, lotacao: 0, pbtc: 0 },
+        viagens: [],
+        abastecimentos: [],
+        macros: [],
+        jornada: { tipos: [...MACROS_PADRAO], eventos: [] },
+        diarias: [],
+        documentos: [],
+        rotogramas: [],
+        lixeira: [],
+        regrasVigencia: []
+    };
+
+    localStorage.setItem('frotaAppDB', JSON.stringify(db));
+    renderizarTudo();
+    await salvarNaNuvem(true);
+    alert('✅ Base zerada com sucesso (no celular e na nuvem)!');
+}
+function abrirAba(idAba, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById(idAba).classList.add('active'); btn.classList.add('active');
+    if (idAba === 'comissao') calcularComissao();
+}
+function setAgora(id) {
+    const d = new Date();
+    document.getElementById(id).value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function salvarConfig() {
+    db.config.placas = document.getElementById('cfg-placas').value;
+    db.config.tara = lerInteiro('cfg-tara');
+    db.config.lotacao = lerInteiro('cfg-lotacao');
+    db.config.pbtc = lerInteiro('cfg-pbtc');
+    salvarDB();
+}
+function novoVeiculo() {
+    const placa = prompt('Digite a placa do novo veículo (ex: ABC1D23):');
+    if (!placa || !placa.trim()) return;
+    const p = placa.trim().toUpperCase();
+    if (!db.veiculos) db.veiculos = ['PADRAO'];
+    if (!db.veiculos.includes(p)) db.veiculos.push(p);
+    db.veiculoAtivo = p;
+    salvarDB();
+}
+function trocarVeiculoAtivo() {
+    db.veiculoAtivo = document.getElementById('select-veiculo-ativo').value;
+    const selCom = document.getElementById('c-veiculo');
+    if (selCom) selCom.value = db.veiculoAtivo;
+    salvarDB();
+    if (typeof calcularComissao === 'function') calcularComissao();
+}
+
+function vincularPorPeriodo() {
+    const vAtivo = db.veiculoAtivo || 'PADRAO';
+    if (vAtivo === 'PADRAO') {
+        alert('Primeiro selecione ou cadastre uma placa específica no topo (ex: ABC1D23) antes de vincular.');
+        return;
+    }
+    document.getElementById('modal-vinc-titulo').innerText = `🔗 Vincular Período à Placa ${vAtivo}`;
+    document.getElementById('vinc-dt-ini').value = '';
+    document.getElementById('vinc-dt-fim').value = '';
+    document.getElementById('modal-vincular').style.display = 'flex';
+}
+
+function confirmarVinculoPeriodo() {
+    const vAtivo = db.veiculoAtivo || 'PADRAO';
+    const dtIni = document.getElementById('vinc-dt-ini').value;
+    const dtFim = document.getElementById('vinc-dt-fim').value;
+    const apenasSemPlaca = document.getElementById('vinc-apenas-sem-placa').checked;
+    const vincularDocs = document.getElementById('vinc-docs').checked;
+
+    let qtdV = 0, qtdA = 0, qtdD = 0;
+    db.viagens.forEach(v => {
+        if (apenasSemPlaca && v.veiculo && v.veiculo !== 'PADRAO') return;
+        const dtRef = v.dataSaida.slice(0, 10);
+        if ((!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim)) { v.veiculo = vAtivo; qtdV++; }
+    });
+    db.abastecimentos.forEach(a => {
+        if (apenasSemPlaca && a.veiculo && a.veiculo !== 'PADRAO') return;
+        if ((!dtIni || a.data >= dtIni) && (!dtFim || a.data <= dtFim)) { a.veiculo = vAtivo; qtdA++; }
+    });
+    if (vincularDocs) {
+        db.documentos.forEach(d => { if (!d.veiculo || d.veiculo === 'PADRAO') { d.veiculo = vAtivo; qtdD++; } });
+    }
+
+    document.getElementById('modal-vincular').style.display = 'none';
+    salvarDB();
+    alert(`Vinculados à placa ${vAtivo}:\n• ${qtdV} viagens\n• ${qtdA} abastecimentos\n• ${qtdD} documentos`);
+}
+function buscarRotograma() {
+    const o = padronizarCidadeUF(document.getElementById('v-origem').value);
+    const d = padronizarCidadeUF(document.getElementById('v-destino').value);
+    const c = padronizarTexto(document.getElementById('v-cliente').value);
+    const ctrc = document.getElementById('v-ctrc').value.trim();
+    const campoRot = document.getElementById('v-rotograma');
+    const st = document.getElementById('status-rotograma');
+    
+    if (!ctrc || ctrc.toLowerCase() === 'vazio') {
+        campoRot.value = '0';
+        if (st) st.innerText = 'Trecho vazio (sem carga)';
+        return;
+    }
+    
+    const rota = db.rotogramas.find(r => r.origem === o && r.destino === d && (r.cliente || '').toLowerCase() === c.toLowerCase()) ||
+        db.rotogramas.find(r => r.origem === o && r.destino === d);
+    
+    if (rota) {
+        campoRot.value = formatarMilhar(rota.km);
+        if (st) st.innerHTML = rota.estimado ?
+            `<span style="color:#d97706;">⚠️ Rota estimada pelo odômetro (${formatarMilhar(rota.km)} km) - atualizável</span>` :
+            `<span style="color:#16a34a;">✅ Rotograma encontrado (${formatarMilhar(rota.km)} km)</span>`;
+    } else if (st) {
+        st.innerText = o && d ? 'ℹ️ Rota nova (se deixar em branco, usará Km Chegada - Saída)' : '';
+    }
+}
+
+function sincronizarRotograma(o, d, c, km, isEstimado = false) {
+    const idx = db.rotogramas.findIndex(r => r.origem === o && r.destino === d && (r.cliente || '').toLowerCase() === (c || '').toLowerCase());
+    if (idx >= 0) {
+        // Só sobrescreve se o novo valor não for estimado ou se a rota anterior era estimada
+        if (!isEstimado || db.rotogramas[idx].estimado) {
+            db.rotogramas[idx].km = km;
+            db.rotogramas[idx].estimado = isEstimado;
+        }
+    } else {
+        db.rotogramas.push({ id: Date.now() + Math.floor(Math.random() * 100), origem: o, destino: d, cliente: c || '', km, estimado: isEstimado });
+    }
+}
+function filtrarSugestoes(input, tipo) {
+    const box = document.getElementById('sug-' + input.id);
+    if (!box) return;
+    const termo = input.value.trim().toLowerCase();
+    if (!termo) { box.style.display = 'none'; return; }
+
+    let lista = [];
+    if (tipo === 'origens') lista = [...new Set(db.rotogramas.map(r => r.origem))];
+    else if (tipo === 'destinos') lista = [...new Set(db.rotogramas.map(r => r.destino))];
+    else if (tipo === 'clientes') lista = [...new Set(db.rotogramas.map(r => r.cliente))];
+
+    const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const filtrados = lista.filter(item => item && norm(item).startsWith(norm(termo))).slice(0, 8);
+    if (filtrados.length === 0) { box.style.display = 'none'; return; }
+
+        box.innerHTML = '';
+    filtrados.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        div.textContent = item;
+        div.onmousedown = () => selecionarSugestao(input.id, item);
+        div.onclick = () => selecionarSugestao(input.id, item);
+        box.appendChild(div);
+    });
+    box.style.display = 'block';
+}
+
+function selecionarSugestao(inputId, valor) {
+    document.getElementById(inputId).value = valor;
+    document.getElementById('sug-' + inputId).style.display = 'none';
+    buscarRotograma();
+}
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.autocomplete-box')) {
+        document.querySelectorAll('.autocomplete-list').forEach(el => el.style.display = 'none');
+    }
+});
+function padronizarCidadeUF(texto) {
+    let s = String(texto || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+
+    const minusculas = ['de', 'da', 'do', 'das', 'dos', 'e'];
+    const ufsValidas = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+
+    let cidade = s;
+    let uf = '';
+
+    // Detecta se terminou com "- SP", "/ SP" ou apenas " SP" (2 letras no final)
+    const matchSeparador = s.match(/^(.*?)[\s\-\/]+([a-zA-Z]{2})$/);
+    if (matchSeparador && ufsValidas.includes(matchSeparador[2].toUpperCase())) {
+        cidade = matchSeparador[1].trim();
+        uf = matchSeparador[2].toUpperCase();
+    }
+
+    // Capitaliza a cidade respeitando preposições ("de", "da", "do", etc.)
+    const cidadeFormatada = cidade.toLowerCase().split(' ').map((palavra, idx) => {
+        if (idx > 0 && minusculas.includes(palavra)) return palavra;
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+    }).join(' ');
+
+    return uf ? `${cidadeFormatada} - ${uf}` : cidadeFormatada;
+}
+function padronizarTexto(texto) {
+    const s = String(texto || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    const minusculas = ['de', 'da', 'do', 'das', 'dos', 'e'];
+    return s.toLowerCase().split(' ').map((palavra, idx) => {
+        if (idx > 0 && minusculas.includes(palavra)) return palavra;
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+    }).join(' ');
+}
+function limparPlacasTexto(valor) {
+    // Permite apenas letras maiúsculas, números, barra (/), traço (-) e espaço
+    return String(valor || '').toUpperCase().replace(/[^A-Z0-9\/\-\s]/g, '');
+}
+
+function calcularPesosConjunto(campoAlterado) {
+    const elTara = document.getElementById('cfg-tara');
+    const elLot = document.getElementById('cfg-lotacao');
+    const elPbtc = document.getElementById('cfg-pbtc');
+
+    // Formata o campo que está sendo digitado agora com ponto de milhar
+    if (campoAlterado === 'tara') elTara.value = formatarMilhar(elTara.value);
+    if (campoAlterado === 'lotacao') elLot.value = formatarMilhar(elLot.value);
+    if (campoAlterado === 'pbtc') elPbtc.value = formatarMilhar(elPbtc.value);
+
+    const tara = lerInteiro('cfg-tara');
+    const lot = lerInteiro('cfg-lotacao');
+    const pbtc = lerInteiro('cfg-pbtc');
+
+    // Se digitou Tara ou Lotação e ambos têm valor -> calcula PBTC automaticamente
+    if ((campoAlterado === 'tara' || campoAlterado === 'lotacao') && tara > 0 && lot > 0) {
+        elPbtc.value = formatarMilhar(tara + lot);
+    }
+    // Se digitou PBTC e já tem Tara -> calcula Lotação automaticamente
+    else if (campoAlterado === 'pbtc' && pbtc > tara && tara > 0) {
+        elLot.value = formatarMilhar(pbtc - tara);
+    }
+    // Se digitou PBTC e já tem Lotação (sem Tara) -> calcula Tara automaticamente
+    else if (campoAlterado === 'pbtc' && pbtc > lot && lot > 0 && tara === 0) {
+        elTara.value = formatarMilhar(pbtc - lot);
+    }
+}
+function formatarMilhar(valor) {
+    const digitos = String(valor || '').replace(/\D/g, '');
+    if (!digitos) return '';
+    return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function limparCTRC(valor) {
+    return String(valor || '').replace(/[^0-9\/_\s]/g, '');
+}
+
+function formatarDecimalBR(valor) {
+    // Estilo banco: digita 123456 -> vira 1.234,56
+    const digitos = String(valor || '').replace(/\D/g, '');
+    if (!digitos) return '';
+    const num = (parseInt(digitos, 10) / 100).toFixed(2);
+    const [inteiro, decimal] = num.split('.');
+    return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decimal;
+}
+
+function lerDecimalBR(idOuValor) {
+    const el = typeof idOuValor === 'string' ? document.getElementById(idOuValor) : null;
+    const raw = el ? el.value : idOuValor;
+    if (!raw) return 0;
+    const s = String(raw).trim();
+    // Se já tem vírgula (ex: "1.234,56"), converte para número JS (1234.56)
+    if (s.includes(',')) {
+        return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+    }
+    return parseFloat(s) || 0;
+}
+function lerInteiro(idOuValor) {
+    const el = typeof idOuValor === 'string' ? document.getElementById(idOuValor) : null;
+    const raw = el ? el.value : idOuValor;
+    return parseInt(String(raw || '').replace(/\D/g, ''), 10) || 0;
+}
+
+function formatarParaInputDateTime(str) {
+    if (!str) return '';
+    const limpa = str.trim().replace(' ', 'T');
+    return limpa.length === 10 ? `${limpa}T00:00` : limpa.slice(0, 16);
+}
+function editarViagem(id) {
+    const v = db.viagens.find(item => String(item.id) === String(id)); if (!v) return;
+    document.getElementById('v-edit-id').value = v.id;
+    document.getElementById('v-data-saida').value = formatarParaInputDateTime(v.dataSaida);
+    document.getElementById('v-origem').value = v.origem; document.getElementById('v-destino').value = v.destino;
+    document.getElementById('v-cliente').value = v.cliente; document.getElementById('v-empresa').value = v.empresa;
+    document.getElementById('v-km-saida').value = formatarMilhar(v.kmSaida) || ''; document.getElementById('v-km-chegada').value = formatarMilhar(v.kmChegada) || '';
+    document.getElementById('v-data-chegada').value = formatarParaInputDateTime(v.dataChegada);
+    document.getElementById('v-ctrc').value = v.ctrc === 'vazio' ? '' : v.ctrc;
+    document.getElementById('v-frete').value = v.frete ? formatarDecimalBR(Math.round(v.frete * 100)) : '';
+    document.getElementById('v-imposto').value = v.imposto ? formatarDecimalBR(Math.round(v.imposto * 100)) : '';
+    document.getElementById('v-rotograma').value = formatarMilhar(v.kmRotograma) || '';
+    if (!v.kmRotograma || v.kmRotograma === 0) buscarRotograma();
+    const btn = document.getElementById('btn-salvar-viagem'); btn.innerText = '💾 Atualizar Viagem'; btn.className = 'btn-warning btn-big';
+    document.getElementById('btn-cancelar-viagem').style.display = 'inline-flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelarEdicaoViagem() {
+    document.getElementById('v-edit-id').value = '';
+    ['v-origem', 'v-destino', 'v-cliente', 'v-empresa', 'v-km-saida', 'v-km-chegada', 'v-data-chegada', 'v-ctrc', 'v-frete', 'v-imposto', 'v-rotograma'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const st = document.getElementById('status-rotograma');
+    if (st) st.innerText = '';
+    const btn = document.getElementById('btn-salvar-viagem');
+    btn.innerText = '✅ Salvar Viagem';
+    btn.className = 'btn-primary btn-big';
+    document.getElementById('btn-cancelar-viagem').style.display = 'none';
+}
+function adicionarViagem() {
+    const origem = padronizarCidadeUF(document.getElementById('v-origem').value);
+    const destino = padronizarCidadeUF(document.getElementById('v-destino').value);
+    const cliente = padronizarTexto(document.getElementById('v-cliente').value);
+    const editId = document.getElementById('v-edit-id').value;
+    const kmSaida = lerInteiro('v-km-saida');
+    const kmChegada = lerInteiro('v-km-chegada');
+    const ctrc = document.getElementById('v-ctrc').value.trim();
+    const isVazio = !ctrc || ctrc.toLowerCase() === 'vazio';
+    
+    if (!document.getElementById('v-data-saida').value || !origem || !destino) {
+        alert('Preencha Data de Saída, Origem e Destino.');
+        return;
+    }
+    
+    let kmRotograma = isVazio ? 0 : lerInteiro('v-rotograma');
+    let rotogramaEstimado = false;
+    
+    if (!isVazio) {
+        const rotaExistente = db.rotogramas.find(r => r.origem === origem && r.destino === destino && (r.cliente || '').toLowerCase() === cliente.toLowerCase()) ||
+            db.rotogramas.find(r => r.origem === origem && r.destino === destino);
+        
+        if (kmRotograma <= 0) {
+            if (rotaExistente && rotaExistente.km > 0) {
+                kmRotograma = rotaExistente.km;
+                rotogramaEstimado = !!rotaExistente.estimado;
+            } else if (kmChegada > kmSaida) {
+                kmRotograma = kmChegada - kmSaida;
+                rotogramaEstimado = true;
+            }
+        }
+        if (kmRotograma > 0) {
+            sincronizarRotograma(origem, destino, cliente, kmRotograma, rotogramaEstimado);
+        }
+    }
+    
+    const dados = {
+        id: editId ? Number(editId) : Date.now(),
+        veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO',
+        dataSaida: document.getElementById('v-data-saida').value,
+        origem,
+        destino,
+        cliente,
+        empresa: document.getElementById('v-empresa').value.trim(),
+        kmSaida,
+        kmChegada,
+        dataChegada: document.getElementById('v-data-chegada').value,
+        ctrc: isVazio ? 'vazio' : ctrc,
+        frete: lerDecimalBR('v-frete'),
+        imposto: lerDecimalBR('v-imposto'),
+        kmRotograma,
+        rotogramaEstimado
+    };
+    
+    if (editId) {
+        const idx = db.viagens.findIndex(v => String(v.id) === String(editId));
+        if (idx >= 0) {
+            registrarSnapshotEdicao('viagens', db.viagens[idx]);
+            db.viagens[idx] = dados;
+        }
+    } else {
+        db.viagens.push(dados);
+    }
+    cancelarEdicaoViagem();
+    salvarDB();
+}
+function editarAbastecimento(id) {
+    const a = db.abastecimentos.find(x => String(x.id) === String(id)); if (!a) return;
+    document.getElementById('a-edit-id').value = a.id; document.getElementById('a-data').value = a.data;
+    document.getElementById('a-posto').value = a.posto; document.getElementById('a-km').value = formatarMilhar(a.km) || '';
+    document.getElementById('a-litros').value = a.litros ? formatarDecimalBR(Math.round(a.litros * 100)) : '';
+    document.getElementById('a-arla').value = a.arla ? formatarDecimalBR(Math.round(a.arla * 100)) : '';
+    document.getElementById('a-valor').value = a.valor ? formatarDecimalBR(Math.round(a.valor * 100)) : '';
+    const btn = document.getElementById('btn-salvar-abast'); btn.innerText = '💾 Atualizar Abastecimento'; btn.className = 'btn-warning btn-big';
+    document.getElementById('btn-cancelar-abast').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelarEdicaoAbast() {
+    ['a-edit-id','a-posto','a-km','a-litros','a-arla','a-valor'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('a-data').value = new Date().toISOString().slice(0,10);
+    const btn = document.getElementById('btn-salvar-abast'); btn.innerText = '⛽ Salvar Abastecimento'; btn.className = 'btn-primary btn-big';
+    document.getElementById('btn-cancelar-abast').style.display = 'none';
+}
+function adicionarAbastecimento() {
+    const editId = document.getElementById('a-edit-id').value;
+    const item = {
+        id: editId ? Number(editId) : Date.now(),
+        veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO',
+        data: document.getElementById('a-data').value,
+        posto: document.getElementById('a-posto').value.trim(),
+        km: lerInteiro('a-km'),
+        litros: lerDecimalBR('a-litros'),
+        arla: lerDecimalBR('a-arla'),
+        valor: lerDecimalBR('a-valor')
+    };
+    if (!item.data || !item.litros) { alert('Preencha Data e Litros.'); return; }
+    if (editId) {
+        const idx = db.abastecimentos.findIndex(x => String(x.id) === String(editId));
+        if (idx >= 0) { registrarSnapshotEdicao('abastecimentos', db.abastecimentos[idx]); db.abastecimentos[idx] = item; }
+    } else {
+        db.abastecimentos.push(item);
+    }
+    cancelarEdicaoAbast();
+    salvarDB();
+}
+function timeToMin(t) { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+function minToHHMM(min) { if (min < 0) min += 1440; return `${String(Math.floor(min/60)).padStart(2,'0')}:${String(Math.round(min%60)).padStart(2,'0')}`; }
+function editarMacro(id) {
+    const m = db.macros.find(x => String(x.id) === String(id)); if (!m) return;
+    document.getElementById('m-edit-id').value = m.id; document.getElementById('m-data').value = m.data;
+    document.getElementById('m-inicio').value = m.ini || ''; document.getElementById('m-p1').value = m.p1 || ''; document.getElementById('m-r1').value = m.r1 || '';
+    document.getElementById('m-p2').value = m.p2 || ''; document.getElementById('m-r2').value = m.r2 || ''; document.getElementById('m-ref-ini').value = m.refIni || '';
+    document.getElementById('m-ref-fim').value = m.refFim || ''; document.getElementById('m-aguard-ini').value = m.agIni || ''; document.getElementById('m-aguard-fim').value = m.agFim || ''; document.getElementById('m-fim').value = m.fim || '';
+    const btn = document.getElementById('btn-salvar-macro'); btn.innerText = '💾 Atualizar Jornada'; btn.className = 'btn-warning btn-big';
+    document.getElementById('btn-cancelar-macro').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelarEdicaoMacro() {
+    ['m-edit-id','m-inicio','m-p1','m-r1','m-p2','m-r2','m-ref-ini','m-ref-fim','m-aguard-ini','m-aguard-fim','m-fim'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('m-data').value = new Date().toISOString().slice(0,10);
+    const btn = document.getElementById('btn-salvar-macro'); btn.innerText = '⏱️ Salvar Jornada do Dia'; btn.className = 'btn-primary btn-big';
+    document.getElementById('btn-cancelar-macro').style.display = 'none';
+}
+function adicionarMacro() {
+    const editId = document.getElementById('m-edit-id').value;
+    const data = document.getElementById('m-data').value, ini = document.getElementById('m-inicio').value, fim = document.getElementById('m-fim').value;
+    if (!data || !ini) { alert('Preencha Data e Início.'); return; }
+    const p1 = document.getElementById('m-p1').value, r1 = document.getElementById('m-r1').value, p2 = document.getElementById('m-p2').value, r2 = document.getElementById('m-r2').value;
+    const refIni = document.getElementById('m-ref-ini').value, refFim = document.getElementById('m-ref-fim').value, agIni = document.getElementById('m-aguard-ini').value, agFim = document.getElementById('m-aguard-fim').value;
+    let desc = 0;
+    if (p1 && r1) desc += Math.max(0, timeToMin(r1) - timeToMin(p1));
+    if (p2 && r2) desc += Math.max(0, timeToMin(r2) - timeToMin(p2));
+    if (refIni && refFim) desc += Math.max(0, timeToMin(refFim) - timeToMin(refIni));
+    let aguard = (agIni && agFim) ? Math.max(0, timeToMin(agFim) - timeToMin(agIni)) : 0;
+    let horasRodadas = 'Em aberto';
+    if (fim) { let total = timeToMin(fim) - timeToMin(ini); if (total < 0) total += 1440; horasRodadas = minToHHMM(Math.max(0, total - desc - aguard)); }
+    const reg = { id: editId ? Number(editId) : Date.now(), data, ini, p1, r1, p2, r2, refIni, refFim, agIni, agFim, fim, horasRodadas, horasDescanso: minToHHMM(desc), horasAguardando: minToHHMM(aguard) };
+   if (editId) { const idx = db.macros.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('macros', db.macros[idx]); db.macros[idx] = reg; } }
+    else db.macros.push(reg);
+    cancelarEdicaoMacro(); salvarDB();
+}
+function editarDiaria(id) {
+    const d = db.diarias.find(x => String(x.id) === String(id)); if (!d) return;
+    document.getElementById('d-edit-id').value = d.id; document.getElementById('d-data').value = d.data;
+    document.getElementById('d-almoco').checked = !!d.almoco; document.getElementById('d-janta').checked = !!d.janta; document.getElementById('d-pernoite').checked = !!d.pernoite;
+    const btn = document.getElementById('btn-salvar-diaria'); btn.innerText = '💾 Atualizar'; btn.className = 'btn-warning';
+    document.getElementById('btn-cancelar-diaria').style.display = 'inline-flex';
+}
+function cancelarEdicaoDiaria() {
+    document.getElementById('d-edit-id').value = ''; document.getElementById('d-data').value = new Date().toISOString().slice(0,10);
+    const btn = document.getElementById('btn-salvar-diaria'); btn.innerText = '➕ Lançar Diária'; btn.className = 'btn-primary';
+    document.getElementById('btn-cancelar-diaria').style.display = 'none';
+}
+function adicionarDiaria() {
+    const editId = document.getElementById('d-edit-id').value, data = document.getElementById('d-data').value; if (!data) { alert('Selecione a data.'); return; }
+    const reg = { id: editId ? Number(editId) : Date.now(), data, almoco: document.getElementById('d-almoco').checked ? 1 : 0, janta: document.getElementById('d-janta').checked ? 1 : 0, pernoite: document.getElementById('d-pernoite').checked ? 1 : 0 };
+    if (editId) { const idx = db.diarias.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('diarias', db.diarias[idx]); db.diarias[idx] = reg; } }
+    else db.diarias.push(reg);
+    cancelarEdicaoDiaria(); salvarDB();
+}
+function editarDocumento(id) {
+    const d = db.documentos.find(x => String(x.id) === String(id)); if (!d) return;
+    document.getElementById('doc-edit-id').value = d.id; document.getElementById('doc-nome').value = d.nome; document.getElementById('doc-troca').value = d.troca || ''; document.getElementById('doc-validade').value = d.validade || '';
+    const btn = document.getElementById('btn-salvar-doc'); btn.innerText = '💾 Atualizar Documento'; btn.className = 'btn-warning btn-big';
+    document.getElementById('btn-cancelar-doc').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelarEdicaoDoc() {
+    ['doc-edit-id','doc-nome','doc-troca','doc-validade'].forEach(id => document.getElementById(id).value = '');
+    const btn = document.getElementById('btn-salvar-doc'); btn.innerText = '📄 Salvar Documento'; btn.className = 'btn-primary btn-big';
+    document.getElementById('btn-cancelar-doc').style.display = 'none';
+}
+function adicionarDocumento() {
+    const editId = document.getElementById('doc-edit-id').value, nome = document.getElementById('doc-nome').value.trim(); if (!nome) { alert('Digite o documento.'); return; }
+    const doc = { id: editId ? Number(editId) : Date.now(), veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO', nome, troca: document.getElementById('doc-troca').value, validade: document.getElementById('doc-validade').value };
+    if (editId) { const idx = db.documentos.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('documentos', db.documentos[idx]); db.documentos[idx] = doc; } }
+    else db.documentos.push(doc);
+    cancelarEdicaoDoc(); salvarDB();
+}
+function adicionarRotograma() {
+    const origem = document.getElementById('r-origem').value.trim(), destino = document.getElementById('r-destino').value.trim(), cliente = document.getElementById('r-cliente').value.trim(), km = lerInteiro('r-km') || 0;
+    if (!origem || !destino || !km) { alert('Preencha Origem, Destino e Km.'); return; }
+    sincronizarRotograma(origem, destino, cliente, km); ['r-origem','r-destino','r-cliente','r-km'].forEach(id => document.getElementById(id).value = ''); salvarDB();
+}
+function editarRotograma(id) {
+    const rota = db.rotogramas.find(r => String(r.id) === String(id));
+    if (!rota) return;
+
+    const novoCliente = prompt(`Cliente da rota (${rota.origem} ➔ ${rota.destino}):`, rota.cliente || '');
+    if (novoCliente === null) return;
+
+    const novoKm = prompt(`Distância em Km (${rota.origem} ➔ ${rota.destino}):`, rota.km);
+    if (novoKm === null) return;
+
+    const kmNum = parseInt(String(novoKm).replace(/\D/g, ''), 10);
+    if (kmNum > 0) {
+        rota.cliente = padronizarTexto(novoCliente);
+        rota.km = kmNum;
+        rota.estimado = false;
+
+        // 1. Atualiza automaticamente todas as viagens que estavam marcadas como Estimadas
+        db.viagens.forEach(v => {
+            if (v.origem === rota.origem && v.destino === rota.destino && v.rotogramaEstimado) {
+                v.kmRotograma = kmNum;
+                v.rotogramaEstimado = false;
+                if (!v.cliente && rota.cliente) v.cliente = rota.cliente;
+            }
+        });
+
+        // 2. Verifica se há viagens com Km digitado manualmente diferente do novo oficial
+        const viagensManuais = db.viagens.filter(v =>
+            v.origem === rota.origem &&
+            v.destino === rota.destino &&
+            v.ctrc !== 'vazio' &&
+            v.kmRotograma !== kmNum
+        );
+
+        if (viagensManuais.length > 0 && confirm(`Existem ${viagensManuais.length} viagem(ns) nessa rota com Km digitado manualmente diferente de ${formatarMilhar(kmNum)} km.\n\nDeseja atualizar o Km dessas viagens também?`)) {
+            viagensManuais.forEach(v => {
+                v.kmRotograma = kmNum;
+                v.rotogramaEstimado = false;
+                if (!v.cliente && rota.cliente) v.cliente = rota.cliente;
+            });
+        }
+
+        salvarDB();
+    } else {
+        alert('Informe uma distância em Km válida.');
+    }
+}
+
+function registrarSnapshotEdicao(col, itemAntigo) {
+    if (!itemAntigo) return;
+    if (!db.lixeira) db.lixeira = [];
+    db.lixeira.push({
+        idLixeira: Date.now() + Math.floor(Math.random() * 1000),
+        timestamp: Date.now(),
+        dataHora: new Date().toLocaleString('pt-BR'),
+        tipoEvento: 'EDITADO (Versão Anterior)',
+        colecao: col,
+        item: JSON.parse(JSON.stringify(itemAntigo))
+    });
+}
+function removerItem(col, id) {
+    const item = db[col].find(i => String(i.id) === String(id));
+    if (!item) return;
+    const resumo = item.origem ? `${item.origem} ➔ ${item.destino}` : (item.posto || item.nome || item.data || '');
+    if (!confirm(`⚠️ ATENÇÃO!\n\nDeseja mover este registro para a Lixeira?\n(${resumo})`)) return;
+
+    if (!db.lixeira) db.lixeira = [];
+    db.lixeira.push({
+        idLixeira: Date.now() + Math.floor(Math.random()*1000),
+        timestamp: Date.now(),
+        dataHora: new Date().toLocaleString('pt-BR'),
+        tipoEvento: 'EXCLUÍDO',
+        colecao: col,
+        item: JSON.parse(JSON.stringify(item))
+    });
+    db[col] = db[col].filter(i => String(i.id) !== String(id));
+    salvarDB();
+}
+
+function abrirLixeira() {
+    limparLixeiraExpirada();
+    const container = document.getElementById('lista-lixeira-conteudo');
+    if (!db.lixeira || db.lixeira.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">A lixeira está vazia.</p>';
+    } else {
+        const agora = Date.now();
+        container.innerHTML = db.lixeira.slice().reverse().map(entry => {
+            const diasRestantes = Math.max(1, 30 - Math.floor((agora - entry.timestamp) / 86400000));
+            const it = entry.item;
+            let detalhe = '';
+            if (entry.colecao === 'viagens') detalhe = `<b>Viagem:</b> ${it.dataSaida?.slice(0,10)} | ${it.origem} ➔ ${it.destino} | Frete: R$ ${(it.frete||0).toFixed(2)} | Placa: ${it.veiculo||'Sem placa'}`;
+            else if (entry.colecao === 'abastecimentos') detalhe = `<b>Abastecimento:</b> ${it.data} | ${it.posto} | ${it.litros}L | R$ ${(it.valor||0).toFixed(2)} | Placa: ${it.veiculo||'Sem placa'}`;
+            else if (entry.colecao === 'diarias') detalhe = `<b>Diária:</b> ${it.data} (Almoço:${it.almoco} Janta:${it.janta} Pernoite:${it.pernoite})`;
+            else if (entry.colecao === 'macros') detalhe = `<b>Jornada:</b> ${it.data} (${it.ini} às ${it.fim||'aberto'})`;
+            else if (entry.colecao === 'documentos') detalhe = `<b>Documento:</b> ${it.nome} (Val: ${it.validade||'Indet.'})`;
+            else detalhe = `<b>Rota:</b> ${it.origem} ➔ ${it.destino} (${it.km} km)`;
+
+            return `<div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#f8fafc;">
+                <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#64748b; margin-bottom:4px;">
+                    <span><b>${entry.tipoEvento}</b> em ${entry.dataHora}</span>
+                    <span class="badge badge-warning">Expira em ${diasRestantes}d</span>
+                </div>
+                <div style="font-size:0.88rem; margin-bottom:8px;">${detalhe}</div>
+                <button type="button" class="btn-success btn-sm" onclick="restaurarDaLixeira(${entry.idLixeira})">♻️ Restaurar Registro</button>
+            </div>`;
+        }).join('');
+    }
+    document.getElementById('modal-lixeira').style.display = 'flex';
+}
+
+function restaurarDaLixeira(idLixeira) {
+    const idxLix = db.lixeira.findIndex(e => e.idLixeira === idLixeira);
+    if (idxLix < 0) return;
+    const entry = db.lixeira[idxLix];
+    const col = entry.colecao;
+    const itemRestaurado = entry.item;
+
+    const jaExiste = db[col].some(x => String(x.id) === String(itemRestaurado.id));
+    if (jaExiste) itemRestaurado.id = Date.now() + Math.floor(Math.random()*1000);
+
+    db[col].push(itemRestaurado);
+    db.lixeira.splice(idxLix, 1);
+    salvarDB();
+    abrirLixeira();
+    alert('✅ Registro restaurado com sucesso sem alterar os dados atuais!');
+}
+
+function calcularComissao() {
+    const dtIni = document.getElementById('c-inicio').value, dtFim = document.getElementById('c-fim').value;
+    const veicFiltro = document.getElementById('c-veiculo')?.value || 'TODOS';
+    const violacoes = parseInt(document.getElementById('c-violacoes').value) || 0, cerca = parseInt(document.getElementById('c-cerca').value) || 0;
+    document.getElementById('print-periodo-titulo').innerText = `Veículo: ${veicFiltro === 'TODOS' ? 'Todos' : veicFiltro} | ` + ((dtIni || dtFim) ? `Período: ${dtIni || 'Início'} até ${dtFim || 'Hoje'}` : 'Todo o histórico');
+
+        const viagensF = db.viagens.filter(v => {
+        const vPl = v.veiculo || 'PADRAO';
+        if (veicFiltro !== 'TODOS' && vPl !== veicFiltro) return false;
+        const dtRef = v.dataSaida.slice(0, 10);
+        return (!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim);
+    });
+
+    const abastF = db.abastecimentos.filter(a => {
+        const aPl = a.veiculo || 'PADRAO';
+        if (veicFiltro !== 'TODOS' && aPl !== veicFiltro) return false;
+        return (!dtIni || a.data >= dtIni) && (!dtFim || a.data <= dtFim);
+    });
+
+    const placasEnvolvidas = [...new Set(abastF.map(a => a.veiculo || 'PADRAO'))];
+    let kmTotal = 0, litrosR = 0, custoC = 0, listaAbastValidos = [];
+
+    placasEnvolvidas.forEach(pl => {
+        const todosDaPlaca = db.abastecimentos.filter(a => (a.veiculo || 'PADRAO') === pl).sort((a, b) => a.km - b.km);
+        const doPeriodo = todosDaPlaca.filter(a => (!dtIni || a.data >= dtIni) && (!dtFim || a.data <= dtFim));
+        if (doPeriodo.length > 0) {
+            const prim = doPeriodo[0], ult = doPeriodo[doPeriodo.length - 1];
+            const idxP = todosDaPlaca.findIndex(a => String(a.id) === String(prim.id));
+            if (idxP > 0) {
+                kmTotal += Math.max(0, ult.km - todosDaPlaca[idxP - 1].km);
+                doPeriodo.forEach(a => { litrosR += a.litros; custoC += a.valor; listaAbastValidos.push(a); });
+            } else if (doPeriodo.length > 1) {
+                kmTotal += Math.max(0, ult.km - prim.km);
+                doPeriodo.slice(1).forEach(a => { litrosR += a.litros; custoC += a.valor; listaAbastValidos.push(a); });
+            }
+        }
+    });
+
+    // Consulta a regra vigente na data final (ou data atual) para bônus e comissão fixa
+    const dtRefGeral = dtFim || (viagensF.length > 0 ? viagensF[viagensF.length - 1].dataSaida.slice(0, 10) : new Date().toISOString().slice(0, 10));
+    const regraGeral = obterRegraNaData(dtRefGeral);
+
+    let kmCarr = 0, freteB = 0, impT = 0, litrosMetaCarr = 0;
+    viagensF.forEach(v => {
+        const regV = obterRegraNaData(v.dataSaida);
+        if (v.ctrc.toLowerCase() !== 'vazio') {
+            kmCarr += v.kmRotograma;
+            litrosMetaCarr += regV.mediaCarregado > 0 ? (v.kmRotograma / regV.mediaCarregado) : 0;
+        }
+        freteB += v.frete;
+        impT += v.imposto;
+    });
+
+    const kmVazio = Math.max(0, kmTotal - kmCarr);
+    const litrosMeta = litrosMetaCarr + (regraGeral.mediaVazio > 0 ? (kmVazio / regraGeral.mediaVazio) : 0);
+    const mMeta = litrosMeta > 0 ? kmTotal / litrosMeta : 0, mAlc = litrosR > 0 ? kmTotal / litrosR : 0;
+    const pct = (mMeta > 0 && mAlc > 0) ? ((mAlc - mMeta) / mMeta) * 100 : 0;
+    let idx = pct <= -15.1 ? 0.5 : pct <= -10.1 ? 0.6 : pct <= -5.1 ? 0.7 : pct < 0 ? 0.8 : pct <= 5 ? 1.5 : pct <= 10 ? 1.6 : pct <= 15 ? 1.7 : pct <= 20 ? 1.8 : 1.9;
+
+    const pctFixa = regraGeral.comissao / 100;
+    const temMovimento = viagensF.length > 0 || listaAbastValidos.length > 0;
+const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) + (cerca === 0 ? regraGeral.bonusCerca : 0)) : 0;
+    const freteLiq = freteB - impT, fatMenosComb = Math.max(0, freteB - custoC), base = Math.max(0, freteB - custoC - (freteB * pctFixa));
+    const comissao = (base * pctFixa) + (base * (idx / 100)) + bonus;
+
+    const fmtBRL = (v) => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+    document.getElementById('res-kms').innerText = `${formatarMilhar(Math.round(kmTotal))} / ${formatarMilhar(Math.round(kmCarr))} / ${formatarMilhar(Math.round(kmVazio))} km`;
+    document.getElementById('res-consumo').innerText = `${litrosMeta.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})} L vs ${litrosR.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})} L`;
+    document.getElementById('res-medias').innerText = `${mMeta.toFixed(2)} vs ${mAlc.toFixed(2)} km/L`;
+    document.getElementById('res-indice').innerText = `${pct.toFixed(2)}% (Índice: ${idx.toFixed(1)}%)`;
+    document.getElementById('res-frete-liq').innerText = `${fmtBRL(freteB)} | Imp: ${fmtBRL(impT)} | Líq: ${fmtBRL(freteLiq)}`;
+    document.getElementById('res-combustivel-rs').innerText = fmtBRL(custoC);
+    document.getElementById('res-base').innerText = `Fat-Comb: ${fmtBRL(fatMenosComb)} | Base: ${fmtBRL(base)}`;
+    document.getElementById('res-bonus').innerText = fmtBRL(bonus);
+    document.getElementById('res-comissao-total').innerText = fmtBRL(comissao);
+
+    const viagensCarregadas = viagensF.filter(v => v.ctrc.toLowerCase() !== 'vazio');
+    document.getElementById('qtd-v-periodo').innerText = viagensCarregadas.length;
+    document.querySelector('#tabela-comissao-viagens tbody').innerHTML = viagensCarregadas.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${formatarMilhar(Math.max(0,v.kmChegada-v.kmSaida))}</td><td>${formatarMilhar(v.kmRotograma)}</td><td>${v.frete.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td><td>${v.imposto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
+    document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
+    document.querySelector('#tabela-comissao-abast tbody').innerHTML = listaAbastValidos.map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
+}
+function renderizarTudo() {
+    limparLixeiraExpirada();
+    if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = (db.lixeira || []).length;
+    if (!db.veiculos) db.veiculos = ['PADRAO'];
+
+    const placasReais = db.veiculos.filter(v => v !== 'PADRAO');
+    const temSemPlaca = db.viagens.some(v => !v.veiculo || v.veiculo === 'PADRAO') ||
+        db.abastecimentos.some(a => !a.veiculo || a.veiculo === 'PADRAO') ||
+        db.documentos.some(d => !d.veiculo || d.veiculo === 'PADRAO');
+    
+    const opcoesTopo = [
+        ...placasReais,
+        ...(temSemPlaca ? ['PADRAO'] : []),
+        ...(placasReais.length > 0 ? ['TODOS'] : [])
+    ];
+    if (opcoesTopo.length === 0) opcoesTopo.push('PADRAO');
+    
+    if (!opcoesTopo.includes(db.veiculoAtivo)) {
+        db.veiculoAtivo = opcoesTopo[0];
+    }
+    const vAtivo = db.veiculoAtivo;
+    
+    const selTopo = document.getElementById('select-veiculo-ativo');
+    if (selTopo) {
+        selTopo.innerHTML = opcoesTopo.map(v => {
+            const label = v === 'TODOS' ? '📋 Exibir Todos' : (v === 'PADRAO' ? 'Sem Placa (Novos)' : v);
+            return `<option value="${v}" ${v === vAtivo ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+    }
+        const selCom = document.getElementById('c-veiculo');
+    if (selCom) {
+        const valAtual = selCom.value || 'TODOS';
+        const temSemPlacaCom = db.viagens.some(v => !v.veiculo || v.veiculo === 'PADRAO');
+        const opcoesCom = [...placasReais, ...(temSemPlacaCom ? ['PADRAO'] : [])];
+        selCom.innerHTML = `<option value="TODOS">Todos os Veículos (Soma Geral)</option>` + opcoesCom.map(v => `<option value="${v}" ${v === valAtual ? 'selected' : ''}>${v === 'PADRAO' ? 'Sem Placa' : v}</option>`).join('');
+    }
+    document.getElementById('cfg-placas').value = db.config?.placas || '';
+    document.getElementById('cfg-tara').value = db.config?.tara ? formatarMilhar(db.config.tara) : '';
+    document.getElementById('cfg-lotacao').value = db.config?.lotacao ? formatarMilhar(db.config.lotacao) : '';
+    document.getElementById('cfg-pbtc').value = db.config?.pbtc ? formatarMilhar(db.config.pbtc) : '';
+    
+    const viagensVisiveis = db.viagens.filter(v => vAtivo === 'TODOS' || (v.veiculo || 'PADRAO') === vAtivo);
+    document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice().reverse().map(v => {
+        const kmHtml = v.kmChegada > 0 ? `${formatarMilhar(Math.max(0, v.kmChegada - v.kmSaida))} km` : `<span class="badge badge-warning">⏳ Em aberto</span>`;
+        const rotHtml = v.kmRotograma > 0
+            ? formatarMilhar(v.kmRotograma) + (v.rotogramaEstimado ? ' <span class="badge badge-warning" title="Calculado pelo odômetro real - atualizar rotograma">⚠️ Est. Real</span>' : '')
+            : '0';
+        return `<tr data-dt="${v.dataSaida.slice(0, 10)}"><td>${v.dataSaida.replace('T', ' ')}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button></td></tr>`;
+    }).join('');
+
+    const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
+    document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice().reverse().map(a => `<tr data-dt="${a.data}"><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button></td></tr>`).join('');
+
+
+            const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
+    if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
+
+    let somaD = 0; const dIni = document.getElementById('d-filtro-ini')?.value || '', dFim = document.getElementById('d-filtro-fim')?.value || '';
+    const diariasF = db.diarias.filter(d => (!dIni || d.data >= dIni) && (!dFim || d.data <= dFim));
+    document.querySelector('#tabela-diarias tbody').innerHTML = diariasF.slice().reverse().map(d => {
+        const regD = obterRegraNaData(d.data);
+        const val = (d.almoco * regD.almoco) + (d.janta * regD.janta) + (d.pernoite * regD.pernoite);
+        somaD += val;
+        return `<tr><td>${d.data}</td><td>${d.almoco ? '✅' : '-'}</td><td>${d.janta ? '✅' : '-'}</td><td>${d.pernoite ? '✅' : '-'}</td><td><b>R$ ${val.toFixed(2)}</b></td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDiaria(${d.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('diarias',${d.id})">X</button></td></tr>`;
+    }).join('');
+    document.getElementById('total-diarias-valor').innerText = somaD.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const docsVisiveis = db.documentos.filter(doc => vAtivo === 'TODOS' || (doc.veiculo || 'PADRAO') === vAtivo);
+    document.querySelector('#tabela-documentos tbody').innerHTML = [...docsVisiveis].sort((a, b) => !a.validade ? 1 : !b.validade ? -1 : a.validade.localeCompare(b.validade)).map(doc => {
+        let st = 'Sem validade';
+        if (doc.validade) { const diff = Math.ceil((new Date(doc.validade + 'T00:00:00') - hoje) / 86400000); st = diff < 0 ? `<span class="badge badge-danger">VENCIDO (${Math.abs(diff)}d)</span>` : diff <= 30 ? `<span class="badge badge-warning">Vence em ${diff}d</span>` : `<span class="badge badge-success">Em dia (${diff}d)</span>`; }
+        return `<tr><td><b>${doc.nome}</b></td><td>${doc.troca || '-'}</td><td>${doc.validade || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button></td></tr>`;
+    }).join('');
+
+    const qtdEstimadas = db.rotogramas.filter(r => r.estimado).length;
+    document.getElementById('qtd-rotas').innerHTML = `${db.rotogramas.length}` + (qtdEstimadas > 0 ? ` <span class="badge badge-warning">⚠️ ${qtdEstimadas} estimada(s)</span>` : '');
+
+    const filtroRota = document.getElementById('filtro-rotograma')?.value || 'TODAS';
+    const rotasFiltradas = filtroRota === 'ESTIMADAS' ? db.rotogramas.filter(r => r.estimado) : db.rotogramas;
+
+    document.querySelector('#tabela-rotogramas tbody').innerHTML = rotasFiltradas.length > 0
+        ? rotasFiltradas.map(r => `<tr><td>${r.origem}</td><td>${r.destino}</td><td>${r.cliente || '-'}</td><td><b>${formatarMilhar(r.km) || '0'} km</b> ${r.estimado ? '<span class="badge badge-warning">⚠️ Est. Real</span>' : ''}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarRotograma(${r.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('rotogramas',${r.id})">X</button></td></tr>`).join('')
+        : `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:14px;">Nenhuma rota pendente de atualização encontrada.</td></tr>`;
+
+    document.getElementById('lista-origens').innerHTML = [...new Set(db.rotogramas.map(r => r.origem))].map(o => `<option value="${o}">`).join('');
+    document.getElementById('lista-destinos').innerHTML = [...new Set(db.rotogramas.map(r => r.destino))].map(d => `<option value="${d}">`).join('');
+    document.getElementById('lista-clientes').innerHTML = [...new Set(db.rotogramas.map(r => r.cliente))].map(c => `<option value="${c}">`).join('');
+
+    const datasBase = [...db.viagens.map(v => v.dataSaida.slice(0, 10)), ...db.abastecimentos.map(a => a.data)].filter(Boolean).sort();
+    if (datasBase.length > 0) {
+        ['c-inicio', 'c-fim', 'd-filtro-ini', 'd-filtro-fim', 'vinc-dt-ini', 'vinc-dt-fim'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.min = datasBase[0];
+        });
+    }
+        if (typeof renderizarJornada === 'function') renderizarJornada();
+    if (typeof calcularComissao === 'function') calcularComissao();
+}
+
+function mascaraDataBR(el) {
+    let v = el.value.replace(/\D/g, '').slice(0, 8);
+    if (v.length >= 5) el.value = `${v.slice(0,2)}/${v.slice(2,4)}/${v.slice(4)}`;
+    else if (v.length >= 3) el.value = `${v.slice(0,2)}/${v.slice(2)}`;
+    else el.value = v;
+}
+
+function aplicarDataPicker(pickerId, textId) {
+    const iso = document.getElementById(pickerId).value;
+    document.getElementById(textId).value = iso ? iso.split('-').reverse().join('/') : '';
+}
+
+function lerDataBRParaISO(str) {
+    const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
+function abrirModalExportar() {
+    const abaAtiva = document.querySelector('.tab-content.active')?.id || 'viagens';
+    const nomes = {
+        viagens: '1. Viagens',
+        abastecimentos: '2. Abastecimentos',
+        macros: '3. Jornada',
+        diarias: '4. Diárias',
+        documentos: '5. Documentos',
+        comissao: '6. Comissão (Resumo + Viagens + Abastecimentos)',
+        rotogramas: '7. Rotogramas'
+    };
+    document.getElementById('exp-aba-info').innerText = 'Aba ativa: ' + (nomes[abaAtiva] || abaAtiva);
+    
+    // Esconde filtro de datas em abas que não dependem de período (Documentos e Rotas)
+    const temData = !['documentos', 'rotogramas'].includes(abaAtiva);
+    document.getElementById('exp-filtro-datas').style.display = temData ? 'block' : 'none';
+    
+    const cIni = document.getElementById('c-inicio')?.value || '';
+    const cFim = document.getElementById('c-fim')?.value || '';
+    document.getElementById('exp-dt-ini').value = cIni ? cIni.split('-').reverse().join('/') : '';
+    document.getElementById('exp-dt-fim').value = cFim ? cFim.split('-').reverse().join('/') : '';
+    document.getElementById('modal-exportar').style.display = 'flex';
+}
+
+// Helpers que convertem os dados do app para o layout exato da planilha original
+function formatarViagensPlanilha(lista) {
+    return (lista || []).map(v => {
+        const kmRodado = v.kmChegada > v.kmSaida ? (v.kmChegada - v.kmSaida) : 0;
+        const isVazio = !v.ctrc || String(v.ctrc).toLowerCase() === 'vazio';
+        return {
+            'Cidade Origem': v.origem || '',
+            'Km Saída': v.kmSaida || 0,
+            'Data e Hora de Saída': (v.dataSaida || '').replace('T', ' '),
+            'Empresa': v.empresa || '',
+            'Cidade destino': v.destino || '',
+            'Km Chegada': v.kmChegada || '',
+            'Data e hora Chegada': (v.dataChegada || '').replace('T', ' '),
+            'CTRC / ACT / NF': v.ctrc || 'vazio',
+            '$ Frete': v.frete || 0,
+            '$ Imposto (CT-e)': v.imposto || 0,
+            'Cliente': v.cliente || '',
+            'Km no Rotograma': isVazio ? 0 : (v.kmRotograma || 0),
+            'Km rodado vazio': isVazio ? kmRodado : '',
+            'Km rodado carregado': !isVazio ? kmRodado : '',
+            'Veículo': v.veiculo || 'PADRAO'
+        };
+    });
+}
+
+function formatarAbastPlanilha(lista) {
+    return (lista || []).map(a => ({
+        'Data': a.data || '',
+        'Posto': a.posto || '',
+        'km': a.km || 0,
+        'combustível  (Lts.)': a.litros || 0,
+        'Arla (Lts.)': a.arla || 0,
+        'Valor (R$)': a.valor || 0,
+        'Veículo': a.veiculo || 'PADRAO'
+    }));
+}
+
+function formatarDocsPlanilha(lista) {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return (lista || []).map((d, i) => {
+        let dias = 'Não tem prazo de Validade';
+        if (d.validade) {
+            dias = Math.ceil((new Date(d.validade + 'T00:00:00') - hoje) / 86400000);
+        }
+        return {
+            'Sequência': i + 1,
+            'Documento/Equipamento': d.nome || '',
+            'Data de troca': d.troca || '',
+            'Data de Validade': d.validade || '',
+            'Faltam "n" dias para vencimento': dias,
+            'Veículo': d.veiculo || 'PADRAO'
+        };
+    });
+}
+
+function formatarRotasPlanilha(lista) {
+    return (lista || []).map(r => ({
+        'Origem': r.origem || '',
+        'Destino': r.destino || '',
+        'Cliente': r.cliente || '',
+        'Distância (Km)': r.km || 0
+    }));
+}
+
+function formatarDiariasPlanilha(lista) {
+    return (lista || []).map(d => {
+        const reg = obterRegraNaData(d.data);
+        const total = (d.almoco * reg.almoco) + (d.janta * reg.janta) + (d.pernoite * reg.pernoite);
+        return {
+            'Data': d.data || '',
+            'Almoço': d.almoco || 0,
+            'Janta': d.janta || 0,
+            'Pernoite': d.pernoite || 0,
+            'Diária': Number(total.toFixed(2))
+        };
+    });
+}
+
+function formatarJornadaPlanilha(lista) {
+    return (lista || []).map(e => ({
+        'Data e Hora': (e.dt || '').replace('T', ' '),
+        'Macro': e.macro || '',
+        'Observação': e.obs || '',
+        'Feriado': e.feriado ? 'Sim' : 'Não'
+    }));
+}
+
+function executarExportacao(formato) {
+        const dtIni = lerDataBRParaISO(document.getElementById('exp-dt-ini').value);
+    const dtFim = lerDataBRParaISO(document.getElementById('exp-dt-fim').value);
+    const abaAtiva = document.querySelector('.tab-content.active')?.id || 'viagens';
+    const veicFiltro = document.getElementById('select-veiculo-ativo')?.value || 'TODOS';
+    document.getElementById('modal-exportar').style.display = 'none';
+    
+    const filtrarPeriodo = (lista, campoData, filtrarVeic = false) => lista.filter(item => {
+        if (filtrarVeic && veicFiltro !== 'TODOS' && (item.veiculo || 'PADRAO') !== veicFiltro) return false;
+        const dt = String(item[campoData] || '').slice(0, 10);
+        return (!dtIni || dt >= dtIni) && (!dtFim || dt <= dtFim);
+    });
+    
+    if (formato === 'pdf') {
+        document.querySelectorAll('.ocultar-no-pdf').forEach(el => el.classList.remove('ocultar-no-pdf'));
+        
+        if (abaAtiva === 'viagens' || abaAtiva === 'abastecimentos') {
+            const tabelaId = abaAtiva === 'viagens' ? '#tabela-viagens' : '#tabela-abastecimentos';
+            document.querySelectorAll(`${tabelaId} tbody tr`).forEach(tr => {
+                const dt = tr.getAttribute('data-dt') || '';
+                if ((dtIni && dt < dtIni) || (dtFim && dt > dtFim)) {
+                    tr.classList.add('ocultar-no-pdf');
+                }
+            });
+        } else if (abaAtiva === 'comissao') {
+            document.getElementById('c-inicio').value = dtIni;
+            document.getElementById('c-fim').value = dtFim;
+            calcularComissao();
+        } else if (abaAtiva === 'diarias') {
+            document.getElementById('d-filtro-ini').value = dtIni;
+            document.getElementById('d-filtro-fim').value = dtFim;
+            renderizarTudo();
+        } else if (abaAtiva === 'macros') {
+            document.getElementById('j-filtro-ini').value = dtIni;
+            document.getElementById('j-filtro-fim').value = dtFim;
+            renderizarJornada();
+        }
+        
+        const tituloOrig = document.title;
+        document.title = `Relatorio_${abaAtiva}_${dtIni || 'geral'}`;
+        
+        const restaurarPosPDF = () => {
+            document.querySelectorAll('.ocultar-no-pdf').forEach(el => el.classList.remove('ocultar-no-pdf'));
+            document.title = tituloOrig;
+            window.removeEventListener('focus', restaurarPosPDF);
+            document.removeEventListener('touchstart', restaurarPosPDF);
+        };
+        
+        setTimeout(() => {
+            window.print();
+            setTimeout(() => {
+                window.addEventListener('focus', restaurarPosPDF);
+                document.addEventListener('touchstart', restaurarPosPDF);
+            }, 1000);
+        }, 250);
+        return;
+    }
+    
+    if (typeof XLSX === 'undefined') { alert('Biblioteca Excel não carregada (verifique sua conexão).'); return; }
+    const wb = XLSX.utils.book_new();
+    
+    if (abaAtiva === 'viagens') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarViagensPlanilha(filtrarPeriodo(db.viagens, 'dataSaida', true))), "Controle de Viagens");
+    } else if (abaAtiva === 'abastecimentos') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarAbastPlanilha(filtrarPeriodo(db.abastecimentos, 'data', true))), "Abastecimentos");
+    } else if (abaAtiva === 'macros') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarJornadaPlanilha(filtrarPeriodo(db.jornada?.eventos || [], 'dt', false))), "Jornada");
+    } else if (abaAtiva === 'diarias') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDiariasPlanilha(filtrarPeriodo(db.diarias, 'data', false))), "Diarias");
+    } else if (abaAtiva === 'documentos') {
+        const docs = db.documentos.filter(d => veicFiltro === 'TODOS' || (d.veiculo || 'PADRAO') === veicFiltro);
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDocsPlanilha(docs)), "Documentos");
+    } else if (abaAtiva === 'rotogramas') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarRotasPlanilha(db.rotogramas)), "Rotogramas");
+    } else if (abaAtiva === 'comissao') {
+        document.getElementById('c-inicio').value = dtIni;
+        document.getElementById('c-fim').value = dtFim;
+        calcularComissao();
+        const resumo = [{
+            Veiculo: veicFiltro === 'TODOS' ? 'Todos' : veicFiltro,
+            Periodo: `${dtIni || 'Início'} até ${dtFim || 'Hoje'}`,
+            Km: document.getElementById('res-kms').innerText,
+            Consumo: document.getElementById('res-consumo').innerText,
+            Medias: document.getElementById('res-medias').innerText,
+            Indice: document.getElementById('res-indice').innerText,
+            Frete_Liquido: document.getElementById('res-frete-liq').innerText,
+            Combustivel: document.getElementById('res-combustivel-rs').innerText,
+            Base_Calculo: document.getElementById('res-base').innerText,
+            Bonus: document.getElementById('res-bonus').innerText,
+            Comissao_Total: document.getElementById('res-comissao-total').innerText
+        }];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumo), "Resumo_Comissao");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarViagensPlanilha(filtrarPeriodo(db.viagens, 'dataSaida', true))), "Controle de Viagens");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarAbastPlanilha(filtrarPeriodo(db.abastecimentos, 'data', true))), "Abastecimentos");
+    }
+    
+    const tagPeriodo = (dtIni || dtFim) ? `${dtIni || 'inicio'}_a_${dtFim || 'fim'}` : new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Frota_${abaAtiva}_${tagPeriodo}.xlsx`);
+}
+
+function exportarBackupCompletoExcel() {
+    if (typeof XLSX === 'undefined') return;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDocsPlanilha(db.documentos)), "Documentos");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarViagensPlanilha(db.viagens)), "Controle de Viagens");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarAbastPlanilha(db.abastecimentos)), "Abastecimentos");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarRotasPlanilha(db.rotogramas)), "Rotogramas");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDiariasPlanilha(db.diarias)), "Diarias");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarJornadaPlanilha(db.jornada?.eventos)), "Jornada");
+    XLSX.writeFile(wb, `Backup_Completo_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+async function encerrarContaDefinitivo() {
+    if (!usuarioAtual || !sb) {
+        alert('Você precisa estar conectado à internet e logado para encerrar a conta.');
+        return;
+    }
+
+    const emailUsuario = usuarioAtual.email || 'sua conta';
+    if (!confirm(`⚠️ ENCERRAMENTO DEFINITIVO DE CONTA\n\nDeseja baixar uma cópia completa dos seus dados e apagar PERMANENTEMENTE a conta (${emailUsuario}) e todos os seus registros do banco de dados?\n\nEssa ação não pode ser desfeita.`)) return;
+
+    const confirmacao = prompt('Para confirmar a exclusão definitiva, digite APAGAR em letras maiúsculas:');
+    if (confirmacao !== 'APAGAR') {
+        alert('Operação cancelada. Seus dados continuam salvos.');
+        return;
+    }
+
+        // 1. Gera e baixa a planilha Excel completa antes de apagar os dados
+        try {
+        exportarBackupCompletoExcel();
+    } catch (e) {}
+
+    // Aguarda 1,5 segundo para o celular concluir o download do Excel
+    await new Promise(r => setTimeout(r, 1500));
+
+    // 2. Apaga a linha de backup e o cadastro do usuário no Supabase
+    try {
+        await sb.from('frota_backups').delete().eq('user_id', usuarioAtual.id);
+        const { error } = await sb.rpc('excluir_minha_conta');
+        if (error) {
+            alert('Erro ao excluir conta no servidor: ' + error.message);
+            return;
+        }
+    } catch (err) {
+        alert('Falha de conexão ao tentar excluir a conta.');
+        return;
+    }
+
+    // 3. Limpa tudo do celular e volta para a tela de login
+    localStorage.removeItem('frotaAppDB');
+    localStorage.removeItem('frotaUsuarioSalvo');
+    localStorage.removeItem('frotaPendenteNuvem');
+    Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
+    usuarioAtual = null;
+
+    alert('✅ Sua planilha Excel foi baixada na pasta Downloads e sua conta foi excluída permanentemente.');
+    setTimeout(() => location.reload(), 1000);}
+
+
+    function importarExcel(e) {if (typeof XLSX === 'undefined') { alert('Biblioteca Excel não carregada.'); return; }
+    const file = e.target.files[0]; if (!file) return;
+
+    if (!confirm(`📂 Importar dados da planilha:\n"${file.name}"?\n\nOs registros serão adicionados ao banco atual (clique em Cancelar para desistir).`)) {
+        e.target.value = '';
+        return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        let importados = 0, seq = 1;
+        wb.SheetNames.forEach(name => {
+            if (name.toLowerCase().includes('comiss') || name.toLowerCase().includes('cálculo')) return;
+            const matriz = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
+            let tipo = '', cols = {};
+            matriz.forEach(linha => {
+                const celulas = linha.map(c => String(c).trim());
+                if (celulas.includes('Origem') && celulas.includes('Distância (Km)')) { tipo = 'rotograma'; cols = { o: celulas.indexOf('Origem'), d: celulas.indexOf('Destino'), c: celulas.indexOf('Cliente'), k: celulas.indexOf('Distância (Km)') }; return; }
+                if (celulas.includes('Documento/Equipamento')) { tipo = 'doc'; cols = { n: celulas.indexOf('Documento/Equipamento'), t: celulas.indexOf('Data de troca'), v: celulas.indexOf('Data de Validade') }; return; }
+                if (celulas.includes('Posto') && celulas.includes('km')) { tipo = 'abast'; cols = { dt: celulas.indexOf('Data'), p: celulas.indexOf('Posto'), k: celulas.indexOf('km'), l: celulas.findIndex(x => x.includes('combustível')), a: celulas.findIndex(x => x.includes('Arla')), v: celulas.findIndex(x => x.includes('Valor')) }; return; }
+                if (celulas.includes('Cidade Origem')) { tipo = 'viagem'; cols = { o: celulas.indexOf('Cidade Origem'), ks: celulas.indexOf('Km Saída'), ds: celulas.findIndex(x => x.includes('Saída') && x.includes('Data')), emp: celulas.indexOf('Empresa'), d: celulas.indexOf('Cidade destino'), kc: celulas.indexOf('Km Chegada'), dc: celulas.findIndex(x => x.includes('Chegada') && x.includes('Data')), nf: celulas.findIndex(x => x.includes('CTRC')), fr: celulas.indexOf('$ Frete'), imp: celulas.findIndex(x => x.includes('Imposto')), rot: celulas.indexOf('Km no Rotograma'), cli: celulas.indexOf('Cliente') }; return; }
+               if (celulas.includes('Data') && celulas.includes('Almoço') && celulas.includes('Pernoite')) { tipo = 'diaria'; cols = { dt: celulas.indexOf('Data'), al: celulas.indexOf('Almoço'), ja: celulas.indexOf('Janta'), pe: celulas.indexOf('Pernoite') }; return; }
+                if (celulas.includes('Data e Hora') && celulas.includes('Macro')) { tipo = 'jornada'; cols = { dt: celulas.indexOf('Data e Hora'), m: celulas.indexOf('Macro'), obs: celulas.indexOf('Observação'), fer: celulas.indexOf('Feriado') }; return; }
+                const fmtData = (val, comHora = false) => {
+                    if (typeof val === 'number' && val > 20000) {
+                        const d = XLSX.SSF.parse_date_code(val);
+                        const dt = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+                        return comHora ? `${dt}T${String(d.H).padStart(2,'0')}:${String(d.M).padStart(2,'0')}` : dt;
+                    }
+                    const s = String(val || '').trim(); if (!s) return '';
+                    const iso = s.replace(' ', 'T');
+                    return comHora ? (iso.length === 10 ? `${iso}T00:00` : iso.slice(0, 16)) : iso.slice(0, 10);
+                };
+                if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) { sincronizarRotograma(celulas[cols.o], celulas[cols.d], celulas[cols.c] || '', parseFloat(linha[cols.k])); importados++; }
+                else if (tipo === 'doc' && celulas[cols.n]) { db.documentos.push({ id: Date.now() + (seq++), nome: celulas[cols.n], troca: fmtData(linha[cols.t]), validade: fmtData(linha[cols.v]) }); importados++; }
+                else if (tipo === 'abast' && celulas[cols.p] && parseFloat(linha[cols.l]) > 0) { db.abastecimentos.push({ id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), posto: celulas[cols.p], km: parseFloat(linha[cols.k]) || 0, litros: parseFloat(linha[cols.l]) || 0, arla: parseFloat(linha[cols.a]) || 0, valor: parseFloat(linha[cols.v]) || 0 }); importados++; }
+                else if (tipo === 'viagem' && celulas[cols.o] && celulas[cols.d]) { const ctrc = celulas[cols.nf] || 'vazio'; db.viagens.push({ id: Date.now() + (seq++), dataSaida: fmtData(linha[cols.ds], true), origem: celulas[cols.o], destino: celulas[cols.d], cliente: celulas[cols.cli] || '', empresa: celulas[cols.emp] || '', kmSaida: parseFloat(linha[cols.ks]) || 0, kmChegada: parseFloat(linha[cols.kc]) || 0, dataChegada: fmtData(linha[cols.dc], true), ctrc, frete: parseFloat(linha[cols.fr]) || 0, imposto: parseFloat(linha[cols.imp]) || 0, kmRotograma: ctrc.toLowerCase() === 'vazio' ? 0 : (parseFloat(linha[cols.rot]) || 0) }); importados++; }
+                                else if (tipo === 'diaria' && celulas[cols.dt]) { db.diarias.push({ id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), almoco: parseInt(linha[cols.al]) || 0, janta: parseInt(linha[cols.ja]) || 0, pernoite: parseInt(linha[cols.pe]) || 0 }); importados++; }
+                else if (tipo === 'jornada' && celulas[cols.dt] && celulas[cols.m]) { if (!db.jornada) db.jornada = { tipos: [...MACROS_PADRAO], eventos: [] }; db.jornada.eventos.push({ id: String(Date.now() + (seq++)), dt: fmtData(linha[cols.dt], true), macro: celulas[cols.m], obs: celulas[cols.obs] || '', feriado: String(celulas[cols.fer] || '').toLowerCase() === 'sim' }); importados++; }
+            });
+        });
+            db.veiculoAtivo = 'PADRAO';
+        salvarDB();
+        alert(`Importação concluída! ${importados} registros carregados.\n\nEles já estão visíveis na opção "Sem Placa (Novos)" no topo para você vincular ao veículo desejado.`);
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+const hojeStr = new Date().toISOString().slice(0,10);
+['a-data','m-data','d-data'].forEach(id => { const el = document.getElementById(id); if (el) el.value = hojeStr; });
+renderizarTudo();
+iniciarSessao();
+
+function abrirModalRegras() {
+    if (!db.regrasVigencia) db.regrasVigencia = [];
+    const hoje = new Date().toISOString().slice(0, 10);
+    document.getElementById('reg-data').value = hoje;
+
+    const atual = obterRegraNaData(hoje);
+    const fmt = (v) => v > 0 ? formatarDecimalBR(Math.round(v * 100)) : '';
+    document.getElementById('reg-comissao').value = fmt(atual.comissao);
+    document.getElementById('reg-media-carr').value = fmt(atual.mediaCarregado);
+    document.getElementById('reg-media-vaz').value = fmt(atual.mediaVazio);
+    document.getElementById('reg-bonus-viol').value = fmt(atual.bonusViolacoes);
+    document.getElementById('reg-bonus-cerca').value = fmt(atual.bonusCerca);
+    document.getElementById('reg-almoco').value = fmt(atual.almoco);
+    document.getElementById('reg-janta').value = fmt(atual.janta);
+    document.getElementById('reg-pernoite').value = fmt(atual.pernoite);
+
+    renderizarListaRegras();
+    document.getElementById('modal-regras').style.display = 'flex';
+}
+
+function salvarRegraVigencia() {
+    const vigencia = document.getElementById('reg-data').value;
+    if (!vigencia) { alert('Informe a data de início da vigência.'); return; }
+    if (!db.regrasVigencia) db.regrasVigencia = [];
+
+    const novaRegra = {
+        id: Date.now(),
+        vigencia,
+        comissao: lerDecimalBR('reg-comissao'),
+        mediaCarregado: lerDecimalBR('reg-media-carr'),
+        mediaVazio: lerDecimalBR('reg-media-vaz'),
+        bonusViolacoes: lerDecimalBR('reg-bonus-viol'),
+        bonusCerca: lerDecimalBR('reg-bonus-cerca'),
+        almoco: lerDecimalBR('reg-almoco'),
+        janta: lerDecimalBR('reg-janta'),
+        pernoite: lerDecimalBR('reg-pernoite')
+    };
+
+    const idx = db.regrasVigencia.findIndex(r => r.vigencia === vigencia);
+    if (idx >= 0) db.regrasVigencia[idx] = novaRegra;
+    else db.regrasVigencia.push(novaRegra);
+        db.regrasVigencia.sort((a, b) => a.vigencia.localeCompare(b.vigencia));
+    salvarDB();
+    calcularComissao();
+    renderizarListaRegras();
+
+    renderizarListaRegras();
+    alert(`✅ Parâmetros salvos com vigência a partir de ${vigencia.split('-').reverse().join('/')}!`);
+}
+
+function obterRegraNaData(dataStr) {
+    const dt = String(dataStr || '').slice(0, 10);
+    const lista = (db.regrasVigencia || []).slice().sort((a, b) => a.vigencia.localeCompare(b.vigencia));
+    let ativa = null;
+    for (const r of lista) {
+        if (!dt || r.vigencia <= dt) ativa = r;
+        else break;
+    }
+    return ativa || {
+        comissao: 0,
+        mediaCarregado: 0,
+        mediaVazio: 0,
+        bonusViolacoes: 0,
+        bonusCerca: 0,
+        almoco: 0,
+        janta: 0,
+        pernoite: 0
+    };
+}
+
+function renderizarListaRegras() {
+    const box = document.getElementById('lista-regras-vigencia');
+    const lista = (db.regrasVigencia || []).slice().sort((a, b) => b.vigencia.localeCompare(a.vigencia));
+    if (lista.length === 0) {
+        box.innerHTML = '<p style="color:#64748b;">Nenhuma vigência cadastrada ainda (usando padrão atual da tela).</p>';
+        return;
+    }
+    const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    box.innerHTML = lista.map(r => `
+        <div style="border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <b>📅 A partir de ${r.vigencia.split('-').reverse().join('/')}</b><br>
+                Comissão Fixa: ${fmt(r.comissao)}% | Médias: ${fmt(r.mediaCarregado)} / ${fmt(r.mediaVazio)} km/L<br>
+                Bônus: Viol. R$ ${fmt(r.bonusViolacoes)} | Cerca R$ ${fmt(r.bonusCerca)}<br>
+                Diárias: Alm R$ ${fmt(r.almoco)} | Jan R$ ${fmt(r.janta)} | Per R$ ${fmt(r.pernoite)}
+            </div>
+            <button class="btn-danger btn-sm" onclick="removerRegraVigencia(${r.id})">X</button>
+        </div>
+    `).join('');
+}
+
+function removerRegraVigencia(id) {
+    if (!confirm('Remover esta vigência?')) return;
+    db.regrasVigencia = (db.regrasVigencia || []).filter(r => String(r.id) !== String(id));
+    salvarDB();
+    calcularComissao();
+    renderizarListaRegras();
+}
+document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (el && el.tagName === 'INPUT' && ['text', 'number', 'email'].includes(el.type) && el.value) {
+        setTimeout(() => {
+            try { el.setSelectionRange(0, el.value.length); } catch (err) { el.select(); }
+        }, 30);
+    }
+});
+
+     function carregarJornadaDB() {
+        if (typeof db !== 'undefined') {
+            if (!db.jornada) db.jornada = { tipos: [...MACROS_PADRAO], eventos: [] };
+            if (!db.jornada.tipos || !db.jornada.tipos.length) db.jornada.tipos = [...MACROS_PADRAO];
+            return db.jornada;
+        }
+        let j = JSON.parse(localStorage.getItem('frota_jornada_v2') || 'null');
+        if (!j) j = { tipos: [...MACROS_PADRAO], eventos: [] };
+        return j;
+    }
+
+    function salvarJornadaDB(j) {
+        if (typeof db !== 'undefined') {
+            db.jornada = j;
+            if (typeof salvarDB === 'function') salvarDB();
+        } else {
+            localStorage.setItem('frota_jornada_v2', JSON.stringify(j));
+        }
+        renderizarJornada();
+    }
+
+    function setAgoraJornada() {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('j-datahora').value = now.toISOString().slice(0, 16);
+    }
+
+    function registrarMacroJornada() {
+        const dt = document.getElementById('j-datahora').value;
+        const macro = document.getElementById('j-macro').value;
+        const obs = document.getElementById('j-obs').value.trim();
+        const feriado = document.getElementById('j-feriado').checked;
+        if (!dt || !macro) return alert('Preencha Data/Hora e a Macro.');
+        const j = carregarJornadaDB();
+        j.eventos.push({ id: Date.now().toString(), dt, macro, obs, feriado });
+        document.getElementById('j-obs').value = '';
+        salvarJornadaDB(j);
+    }
+
+    function excluirEventoJornada(id) {
+        if (!confirm('Excluir este apontamento?')) return;
+        const j = carregarJornadaDB();
+        j.eventos = j.eventos.filter(e => e.id !== id);
+        salvarJornadaDB(j);
+    }
+
+    function salvarTipoMacro() {
+        const nome = document.getElementById('jm-nome').value.trim();
+        const tipo = document.getElementById('jm-tipo').value;
+        if (!nome) return alert('Digite o nome da macro.');
+        const j = carregarJornadaDB();
+        const idx = j.tipos.findIndex(t => t.nome.toLowerCase() === nome.toLowerCase());
+        if (idx !== -1) j.tipos[idx].tipo = tipo;
+        else j.tipos.push({ nome, tipo });
+        document.getElementById('jm-nome').value = '';
+        salvarJornadaDB(j);
+    }
+
+    function editarTipoMacro(nome, tipo) {
+        document.getElementById('jm-nome').value = nome;
+        document.getElementById('jm-tipo').value = tipo;
+        document.getElementById('jm-nome').focus();
+    }
+
+    function removerTipoMacro(nome) {
+        if (!confirm('Remover a macro "' + nome + '"?')) return;
+        const j = carregarJornadaDB();
+        j.tipos = j.tipos.filter(t => t.nome !== nome);
+        salvarJornadaDB(j);
+    }
+    function formatarMinutos(mins) {
+        const h = Math.floor(mins / 60);
+        const m = Math.round(mins % 60);
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+        function calcularJornadaTrabalhista(eventos, tipos, ini, fim) {
+        const ordenados = [...eventos].sort((a, b) => a.dt.localeCompare(b.dt));
+        const mapaTipos = {};
+        tipos.forEach(t => mapaTipos[t.nome.toLowerCase()] = t.tipo);
+
+        let dias = {};
+        let esperaMinTotal = 0;
+        let descansoMinTotal = 0;
+        const duracoes = {};
+
+        for (let i = 0; i < ordenados.length; i++) {
+            const atual = ordenados[i];
+            const prox = ordenados[i + 1];
+            const dataDia = atual.dt.slice(0, 10);
+            if ((ini && dataDia < ini) || (fim && dataDia > fim)) continue;
+
+            if (!prox) { duracoes[atual.id] = 'Em andamento'; continue; }
+            const ms = new Date(prox.dt) - new Date(atual.dt);
+            const mins = ms > 0 ? ms / 60000 : 0;
+            duracoes[atual.id] = formatarMinutos(mins);
+
+            const cat = mapaTipos[atual.macro.toLowerCase()] || 'descanso';
+            if (cat === 'trabalho') {
+                if (!dias[dataDia]) dias[dataDia] = { mins: 0, eh100: false };
+                dias[dataDia].mins += mins;
+                const dSemana = new Date(dataDia + 'T12:00:00').getDay();
+                if (dSemana === 0 || atual.feriado) dias[dataDia].eh100 = true;
+            } else if (cat === 'espera') {
+                esperaMinTotal += mins;
+            } else if (cat === 'descanso') {
+                const mLow = atual.macro.toLowerCase();
+                if (!mLow.includes('fim de jornada') && !mLow.includes('pernoite')) {
+                    descansoMinTotal += mins;
+                }
+            }
+        }
+
+        let normais = 0, extra50 = 0, extra100 = 0;
+        Object.values(dias).forEach(d => {
+            if (d.eh100) {
+                extra100 += d.mins;
+            } else if (d.mins <= 480) {
+                normais += d.mins;
+            } else {
+                normais += 480;
+                extra50 += (d.mins - 480);
+            }
+        });
+        const totalPagar = normais + (extra50 * 1.5) + (extra100 * 2.0) + (esperaMinTotal * 0.3);
+        return { normais, extra50, extra100, esperaMinTotal, descansoMinTotal, totalPagar, duracoes, ordenados, mapaTipos };
+    }
+
+    function renderizarJornada() {
+        const j = carregarJornadaDB();
+        const sel = document.getElementById('j-macro');
+        if (sel) {
+            const atual = sel.value;
+            sel.innerHTML = j.tipos.map(t => `<option value="${t.nome}">${t.nome}</option>`).join('');
+            if (atual) sel.value = atual;
+        }
+        
+        const tags = document.getElementById('lista-macros-config');
+        if (tags) {
+            const labels = { trabalho: '100% Direção', espera: '30% Espera', descanso: '0% Descanso' };
+            tags.innerHTML = j.tipos.map(t => `
+                <span class="badge badge-success" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
+                    ${t.nome} (${labels[t.tipo]})
+                    <b style="cursor:pointer;" onclick="editarTipoMacro('${t.nome}', '${t.tipo}')">✏️</b>
+                    <b style="cursor:pointer; color:#dc2626;" onclick="removerTipoMacro('${t.nome}')">✖</b>
+                </span>`).join('');
+        }
+        
+        const ini = document.getElementById('j-filtro-ini')?.value || '';
+        const fim = document.getElementById('j-filtro-fim')?.value || '';
+        const res = calcularJornadaTrabalhista(j.eventos, j.tipos, ini, fim);
+        
+                if (document.getElementById('jh-normal')) {
+            document.getElementById('jh-normal').innerText = formatarMinutos(res.normais);
+            document.getElementById('jh-extra50').innerText = formatarMinutos(res.extra50);
+            document.getElementById('jh-extra100').innerText = formatarMinutos(res.extra100);
+            document.getElementById('jh-espera30').innerText = formatarMinutos(res.esperaMinTotal);
+            if (document.getElementById('jh-descanso')) document.getElementById('jh-descanso').innerText = formatarMinutos(res.descansoMinTotal);
+            document.getElementById('jh-total-pagar').innerText = formatarMinutos(res.totalPagar);
+             }
+        
+        
+        const tbody = document.querySelector('#tabela-jornada-eventos tbody');
+        if (tbody) {
+            const badges = { trabalho: 'badge-success">Direção 100%', espera: 'badge-warning">Espera 30%', descanso: 'badge-danger">Descanso' };
+            tbody.innerHTML = [...res.ordenados].reverse().filter(e => (!ini || e.dt.slice(0, 10) >= ini) && (!fim || e.dt.slice(0, 10) <= fim)).map(e => {
+                const cat = res.mapaTipos[e.macro.toLowerCase()] || 'descanso';
+                const dtFmt = e.dt.replace('T', ' ').split('-').reverse().join('/');
+                return `<tr>
+                    <td>${dtFmt}${e.feriado ? ' 🔴' : ''}</td>
+                    <td><strong>${e.macro}</strong>${e.obs ? '<br><small>' + e.obs + '</small>' : ''}</td>
+                    <td><span class="badge ${badges[cat]}</span></td>
+                    <td><strong>${res.duracoes[e.id] || '-'}</strong></td>
+                    <td class="no-print"><button class="btn-danger btn-sm" onclick="excluirEventoJornada('${e.id}')">🗑️</button></td>
+                </tr>`;
+            }).join('');
+        }
+    }
+    
+    window.addEventListener('DOMContentLoaded', () => { setAgoraJornada();
+        renderizarJornada(); });
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('Modo Offline ativado!'))
+            .catch((err) => console.log('Erro SW:', err));
+    });
+}
+
+// Sincroniza automaticamente assim que o celular recuperar o sinal de internet
+window.addEventListener('online', () => {
+    setTimeout(() => {
+        if (typeof carregarDadosDaNuvem === 'function') carregarDadosDaNuvem();
+    }, 3000);
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine && localStorage.getItem('frotaPendenteNuvem') === 'true') {
+        if (typeof carregarDadosDaNuvem === 'function') carregarDadosDaNuvem();
+    }
+});
+// Adiciona automaticamente botão "✖" para limpar qualquer campo de data no celular
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[type="date"]').forEach(inp => {
+        // Ignora os pickers invisíveis do modal de exportação
+        if (inp.style.position === 'absolute') return;
+
+        // Envolve o input em uma caixa flexível se ainda não estiver
+        if (!inp.parentElement.classList.contains('input-with-btn')) {
+            const wrap = document.createElement('div');
+            wrap.className = 'input-with-btn';
+            inp.parentNode.insertBefore(wrap, inp);
+            wrap.appendChild(inp);
+        }
+
+        const btnLimpar = document.createElement('button');
+        btnLimpar.type = 'button';
+        btnLimpar.className = 'btn-light btn-sm';
+        btnLimpar.style.border = '1px solid #cbd5e1';
+        btnLimpar.innerText = '✖';
+        btnLimpar.title = 'Limpar data';
+        btnLimpar.onclick = () => {
+            inp.value = '';
+            inp.dispatchEvent(new Event('change'));
+        };
+        inp.parentElement.appendChild(btnLimpar);
+    });
+});
+
+</script>
+
+<!-- Modal de Vínculo por Período com Calendário -->
+<div id="modal-vincular" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:999; align-items:center; justify-content:center; padding:15px;">
+    <div class="card" style="width:100%; max-width:400px; margin:0;">
+        <h2 id="modal-vinc-titulo">🔗 Vincular Período ao Veículo</h2>
+        <div class="form-group" style="margin-bottom:10px;">
+            <label>Data Inicial (Vazio = desde o início)</label>
+            <input type="date" id="vinc-dt-ini">
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+            <label>Data Final (Vazio = até hoje)</label>
+            <input type="date" id="vinc-dt-fim">
+            <label class="check-btn" style="width:100%; margin-bottom:8px; background:#eff6ff; border-color:#93c5fd;">
+    <input type="checkbox" id="vinc-apenas-sem-placa" checked> Apenas registros ainda SEM placa (não altera outros caminhões)
+</label>
+        </div>
+        <label class="check-btn" style="width:100%; margin-bottom:12px;">
+            <input type="checkbox" id="vinc-docs" checked> Vincular também documentos sem placa
+        </label>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="confirmarVinculoPeriodo()">✅ Confirmar</button>
+            <button type="button" class="btn-danger" style="flex:1; justify-content:center;" onclick="document.getElementById('modal-vincular').style.display='none'">❌ Cancelar</button>
+        </div>
+    </div>
+</div>
+  <!-- Modal da Lixeira de 30 Dias -->
+<div id="modal-lixeira" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:12px;">
+    <div class="card" style="width:100%; max-width:650px; max-height:85vh; overflow-y:auto; margin:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+            <h2 style="border:none; margin:0; padding:0;">🗑️ Lixeira & Histórico (30 dias)</h2>
+            <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-lixeira').style.display='none'">Fechar X</button>
+        </div>
+        <p style="font-size:0.82rem; color:#475569; margin-top:0;">Itens excluídos ou versões anteriores de registros editados ficam salvos aqui por 30 dias. Restaurar devolve o item sem alterar os dados atuais.</p>
+        <div id="lista-lixeira-conteudo"></div>
+    </div>
+</div>
+<div id="modal-regras" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:12px;">
+    <div style="background:#fff; border-radius:10px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; padding:18px;">
+        <h3 style="margin-top:0;">📐 Vigência de Parâmetros e Tarifas</h3>
+        <p style="font-size:0.85rem; color:#475569;">Cadastre novos valores com a data em que passam a valer. Datas anteriores continuam usando os valores antigos.</p>
+        <div class="form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group"><label>Válido a partir de</label><input type="date" id="reg-data"></div>
+            <div class="form-group"><label>Comissão Fixa (%)</label><input type="text" inputmode="numeric" id="reg-comissao" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Média Carregado (km/L)</label><input type="text" inputmode="numeric" id="reg-media-carr" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Média Vazio (km/L)</label><input type="text" inputmode="numeric" id="reg-media-vaz" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Bônus Violações (R$)</label><input type="text" inputmode="numeric" id="reg-bonus-viol" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Bônus Cerca (R$)</label><input type="text" inputmode="numeric" id="reg-bonus-cerca" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Almoço (R$)</label><input type="text" inputmode="numeric" id="reg-almoco" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Janta (R$)</label><input type="text" inputmode="numeric" id="reg-janta" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+            <div class="form-group"><label>Pernoite (R$)</label><input type="text" inputmode="numeric" id="reg-pernoite" placeholder="0,00" oninput="this.value = formatarDecimalBR(this.value)"></div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="btn-primary" onclick="salvarRegraVigencia()">💾 Salvar Nova Vigência</button>
+            <button class="btn-light" onclick="document.getElementById('modal-regras').style.display='none'; calcularComissao();">Fechar</button>
+        </div>
+        <hr style="margin:15px 0;">
+        <h4>Histórico de Vigências Cadastradas</h4>
+        <div id="lista-regras-vigencia" style="font-size:0.85rem;"></div>
+    </div>
+</div>
+<div id="modal-senha-admin" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:360px; margin:0;">
+        <h3 id="titulo-modal-admin" style="margin-top:0;">🔐 Senha de Administrador</h3>
+        <p id="desc-modal-admin" style="font-size:0.85rem; color:#475569;"></p>
+        <div style="position:relative; display:flex; align-items:center; margin-bottom:12px;">
+            <input type="password" id="input-senha-admin" placeholder="••••••" style="padding-right:42px;">
+            <button type="button" onclick="alternarVisibilidadeSenha('input-senha-admin', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-confirmar-admin" class="btn-primary" style="flex:1; justify-content:center;">✅ Confirmar</button>
+            <button type="button" class="btn-light" onclick="fecharModalAdmin()">Cancelar</button>
+        </div>
+        <button type="button" id="btn-esqueci-admin" onclick="recuperarSenhaAdmin()" style="display:none; background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.84rem; margin-top:10px; cursor:pointer; width:100%;">🔑 Esqueci a senha Admin</button>
+    </div>
+</div>
+<!-- Modal Unificado de Exportação (Excel ou PDF) -->
+<div id="modal-exportar" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:400px; margin:0;">
+        <h2 style="margin-top:0;">📤 Exportar Relatório</h2>
+        <p id="exp-aba-info" style="font-size:0.88rem; color:#1e3a8a; font-weight:bold; margin-bottom:10px;"></p>
+                        <div id="exp-filtro-datas">
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>Data Inicial (Vazio = desde o início)</label>
+                <div class="input-with-btn">
+                    <input type="text" inputmode="numeric" id="exp-dt-ini" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraDataBR(this)">
+                    <input type="date" id="pick-dt-ini" style="position:absolute; opacity:0; pointer-events:none; width:1px;" onchange="aplicarDataPicker('pick-dt-ini', 'exp-dt-ini')">
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('pick-dt-ini').showPicker()">📅</button>
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('exp-dt-ini').value=''; document.getElementById('pick-dt-ini').value=''">✖</button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:14px;">
+                <label>Data Final (Vazio = até hoje)</label>
+                <div class="input-with-btn">
+                    <input type="text" inputmode="numeric" id="exp-dt-fim" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraDataBR(this)">
+                    <input type="date" id="pick-dt-fim" style="position:absolute; opacity:0; pointer-events:none; width:1px;" onchange="aplicarDataPicker('pick-dt-fim', 'exp-dt-fim')">
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('pick-dt-fim').showPicker()">📅</button>
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('exp-dt-fim').value=''; document.getElementById('pick-dt-fim').value=''">✖</button>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="executarExportacao('excel')">📊 Planilha Excel</button>
+            <button type="button" class="btn-warning" style="flex:1; justify-content:center;" onclick="executarExportacao('pdf')">🖨️ Gerar PDF</button>
+        </div>
+        <button type="button" class="btn-light" style="width:100%; justify-content:center; border:1px solid #cbd5e1;" onclick="document.getElementById('modal-exportar').style.display='none'">Cancelar</button>
+    </div>
+</div>
+
+</body>
+</html>
