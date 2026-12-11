@@ -1,7 +1,9 @@
-const CACHE_NAME = 'frota-offline-v1.0.0.1';
+const CACHE_NAME = 'frota-offline-v1.0.0.2';
 const ASSETS = [
     './',
     './index.html',
+    './manifest.json',
+    './icon.svg',
     'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
