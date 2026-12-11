@@ -1250,7 +1250,7 @@ function adicionarViagem() {
     if (editId) {
         const idx = db.viagens.findIndex(v => String(v.id) === String(editId));
         if (idx >= 0) {
-            registrarSnapshotEdicao('viagens', db.viagens[idx]);
+            registrarSnapshotEdicao('viagens', db.viagens[idx], dados);
             db.viagens[idx] = dados;
         }
     } else {
@@ -1290,7 +1290,7 @@ function adicionarAbastecimento() {
     if (!item.data || !item.litros) { alert('Preencha Data e Litros.'); return; }
     if (editId) {
         const idx = db.abastecimentos.findIndex(x => String(x.id) === String(editId));
-        if (idx >= 0) { registrarSnapshotEdicao('abastecimentos', db.abastecimentos[idx]); db.abastecimentos[idx] = item; }
+        if (idx >= 0) { registrarSnapshotEdicao('abastecimentos', db.abastecimentos[idx], item); db.abastecimentos[idx] = item; }
     } else {
         db.abastecimentos.push(item);
     }
@@ -1315,7 +1315,7 @@ function cancelarEdicaoDiaria() {
 function adicionarDiaria() {
     const editId = document.getElementById('d-edit-id').value, data = document.getElementById('d-data').value; if (!data) { alert('Selecione a data.'); return; }
     const reg = { id: editId ? Number(editId) : Date.now(), data, almoco: document.getElementById('d-almoco').checked ? 1 : 0, janta: document.getElementById('d-janta').checked ? 1 : 0, pernoite: document.getElementById('d-pernoite').checked ? 1 : 0 };
-    if (editId) { const idx = db.diarias.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('diarias', db.diarias[idx]); db.diarias[idx] = reg; } }
+    if (editId) { const idx = db.diarias.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('diarias', db.diarias[idx], reg); db.diarias[idx] = reg; } }
     else db.diarias.push(reg);
     cancelarEdicaoDiaria(); salvarDB();
 }
@@ -1333,7 +1333,7 @@ function cancelarEdicaoDoc() {
 function adicionarDocumento() {
     const editId = document.getElementById('doc-edit-id').value, nome = document.getElementById('doc-nome').value.trim(); if (!nome) { alert('Digite o documento.'); return; }
     const doc = { id: editId ? Number(editId) : Date.now(), veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO', nome, troca: document.getElementById('doc-troca').value, validade: document.getElementById('doc-validade').value, ignorarAlerta: false };
-    if (editId) { const idx = db.documentos.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('documentos', db.documentos[idx]); db.documentos[idx] = doc; } }
+    if (editId) { const idx = db.documentos.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('documentos', db.documentos[idx], doc); db.documentos[idx] = doc; } }
     else db.documentos.push(doc);
     cancelarEdicaoDoc(); salvarDB();
 }
@@ -1389,8 +1389,26 @@ function editarRotograma(id) {
     }
 }
 
-function registrarSnapshotEdicao(col, itemAntigo) {
+function registrarSnapshotEdicao(col, itemAntigo, itemNovo = null) {
     if (!itemAntigo) return;
+
+    // Se o novo item foi informado, compara os dois ignorando flags internas
+    if (itemNovo) {
+        const ignorar = ['id', 'rotogramaEstimado', 'ignorarAlerta'];
+        const chaves = new Set([...Object.keys(itemAntigo), ...Object.keys(itemNovo)]);
+        let houveMudanca = false;
+
+        for (const k of chaves) {
+            if (ignorar.includes(k)) continue;
+            if (String(itemAntigo[k] ?? '') !== String(itemNovo[k] ?? '')) {
+                houveMudanca = true;
+                break;
+            }
+        }
+        // Se nenhum campo mudou, cancela a gravação na lixeira
+        if (!houveMudanca) return;
+    }
+
     if (!db.lixeira) db.lixeira = [];
     db.lixeira.push({
         idLixeira: Date.now() + Math.floor(Math.random() * 1000),
@@ -1401,6 +1419,7 @@ function registrarSnapshotEdicao(col, itemAntigo) {
         item: JSON.parse(JSON.stringify(itemAntigo))
     });
 }
+
 function removerItem(col, id) {
     const item = db[col].find(i => String(i.id) === String(id));
     if (!item) return;
@@ -1438,17 +1457,80 @@ function abrirLixeira() {
             else if (entry.colecao === 'documentos') detalhe = `<b>Documento:</b> ${it.nome} (Val: ${it.validade||'Indet.'})`;
             else detalhe = `<b>Rota:</b> ${it.origem} ➔ ${it.destino} (${it.km} km)`;
 
+            let htmlAlteracoes = '';
+            const itemAtual = (db[entry.colecao] || []).find(x => String(x.id) === String(it.id));
+            if (itemAtual && typeof listarDiferencasRegistro === 'function') {
+                const diff = listarDiferencasRegistro(it, itemAtual).replace(/\n/g, '<br>');
+                htmlAlteracoes = `
+                    <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:0.8rem; color:#92400e;">
+                        <b>🔍 O que mudou (Lixeira ➔ Atual):</b><br>${diff}
+                    </div>`;
+            }
+
             return `<div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#f8fafc;">
                 <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#64748b; margin-bottom:4px;">
                     <span><b>${entry.tipoEvento}</b> em ${entry.dataHora}</span>
                     <span class="badge badge-warning">Expira em ${diasRestantes}d</span>
                 </div>
                 <div style="font-size:0.88rem; margin-bottom:8px;">${detalhe}</div>
+                ${htmlAlteracoes}
                 <button type="button" class="btn-success btn-sm" onclick="restaurarDaLixeira(${entry.idLixeira})">♻️ Restaurar Registro</button>
             </div>`;
         }).join('');
     }
     document.getElementById('modal-lixeira').style.display = 'flex';
+}
+
+function listarDiferencasRegistro(antigo, atual) {
+    const nomesCampos = {
+        veiculo: 'Veículo/Placa',
+        dataSaida: 'Data/Hora Saída',
+        dataChegada: 'Data/Hora Chegada',
+        origem: 'Origem',
+        destino: 'Destino',
+        cliente: 'Cliente',
+        empresa: 'Empresa',
+        kmSaida: 'Km Saída',
+        kmChegada: 'Km Chegada',
+        kmRotograma: 'Km Rotograma',
+        ctrc: 'CTRC / NF',
+        frete: 'Frete (R$)',
+        imposto: 'Imposto (R$)',
+        violacoes: 'Violações Vel./Freada',
+        cerca: 'Violações Cerca',
+        data: 'Data',
+        posto: 'Posto',
+        km: 'Odômetro (Km)',
+        litros: 'Combustível (L)',
+        arla: 'Arla (L)',
+        valor: 'Valor (R$)',
+        almoco: 'Almoço',
+        janta: 'Janta',
+        pernoite: 'Pernoite',
+        nome: 'Documento',
+        troca: 'Data Emissão/Troca',
+        validade: 'Data Validade'
+    };
+
+    const ignorar = ['id', 'rotogramaEstimado', 'ignorarAlerta'];
+    const chaves = new Set([...Object.keys(antigo || {}), ...Object.keys(atual || {})]);
+    const mudancas = [];
+
+    chaves.forEach(k => {
+        if (ignorar.includes(k)) return;
+        const vAnt = antigo[k] ?? '';
+        const vAtu = atual[k] ?? '';
+
+        if (String(vAnt) !== String(vAtu)) {
+            const label = nomesCampos[k] || k;
+            const fmtVal = (v) => String(v).replace('T', ' ') || '(vazio)';
+            mudancas.push(`• ${label}: "${fmtVal(vAnt)}" ➔ "${fmtVal(vAtu)}"`);
+        }
+    });
+
+    return mudancas.length > 0
+        ? mudancas.join('\n')
+        : '• Nenhuma diferença encontrada (os dois registros são idênticos).';
 }
 
 function restaurarDaLixeira(idLixeira) {
@@ -1458,15 +1540,39 @@ function restaurarDaLixeira(idLixeira) {
     const col = entry.colecao;
     const itemRestaurado = entry.item;
 
-    const jaExiste = db[col].some(x => String(x.id) === String(itemRestaurado.id));
-    if (jaExiste) itemRestaurado.id = Date.now() + Math.floor(Math.random()*1000);
+    const idxAtual = db[col].findIndex(x => String(x.id) === String(itemRestaurado.id));
+
+    if (idxAtual >= 0) {
+        const itemAtual = db[col][idxAtual];
+        const diffTexto = listarDiferencasRegistro(itemRestaurado, itemAtual);
+
+        const msg = `⚠️ ESTE REGISTRO JÁ POSSUI UMA VERSÃO ATUALIZADA NO HISTÓRICO!\n\n` +
+                    `🔍 O QUE MUDOU (Lixeira ➔ Atual):\n${diffTexto}\n\n` +
+                    `Como deseja prosseguir?\n` +
+                    `• [OK] = SUBSTITUIR a versão atual pela da lixeira (desfaz a edição).\n` +
+                    `• [CANCELAR] = Escolher entre manter os dois ou abortar.`;
+
+        if (confirm(msg)) {
+            db[col][idxAtual] = itemRestaurado;
+            db.lixeira.splice(idxLix, 1);
+            salvarDB();
+            abrirLixeira();
+            alert('✅ Versão anterior restaurada e registro atualizado removido!');
+            return;
+        } else {
+            const manterDois = confirm(`Deseja MANTER OS DOIS registros no histórico (o atual e o restaurado)?\n\n• [OK] = Manter os dois\n• [Cancelar] = Abortar restauração`);
+            if (!manterDois) return;
+            itemRestaurado.id = Date.now() + Math.floor(Math.random() * 1000);
+        }
+    }
 
     db[col].push(itemRestaurado);
     db.lixeira.splice(idxLix, 1);
     salvarDB();
     abrirLixeira();
-    alert('✅ Registro restaurado com sucesso sem alterar os dados atuais!');
+    alert('✅ Registro restaurado com sucesso!');
 }
+
 
 function calcularComissao() {
     const dtIni = document.getElementById('c-inicio').value, dtFim = document.getElementById('c-fim').value;
@@ -1552,7 +1658,7 @@ const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) 
     document.querySelector('#tabela-comissao-violacoes tbody').innerHTML = viagensComViol.length > 0
         ? viagensComViol.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
         : `<tr><td colspan="5" style="text-align:center; color:#15803d; padding:12px;">✅ Nenhuma violação registrada neste período!</td></tr>`;
-    document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
+        document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
     document.querySelector('#tabela-comissao-abast tbody').innerHTML = [...listaAbastValidos]
         .sort((a, b) => b.data.localeCompare(a.data) || (b.km - a.km))
         .map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`)
