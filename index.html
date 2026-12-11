@@ -103,7 +103,19 @@
     background: #f8fafc;
     z-index: 2;
 }
-
+        .menu-engrenagem-wrap { position: relative; display: inline-block; }
+        .menu-engrenagem-dropdown {
+            display: none; position: absolute; right: 0; top: 110%; background: #ffffff;
+            min-width: 215px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+            z-index: 9999; overflow: hidden; border: 1px solid #cbd5e1;
+        }
+        .menu-engrenagem-dropdown button {
+            width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #f1f5f9;
+            padding: 12px 14px; font-size: 0.9rem; color: #1e293b; border-radius: 0; justify-content: flex-start;
+        }
+        .menu-engrenagem-dropdown button:last-child { border-bottom: none; }
+        .menu-engrenagem-dropdown button:hover, .menu-engrenagem-dropdown button:active { background: #f1f5f9; }
+        
     </style>
 </head>
 <body>
@@ -111,27 +123,37 @@
 <div id="tela-login" style="display:flex; position:fixed; inset:0; background:#1e3a8a; z-index:2000; align-items:center; justify-content:center; padding:16px;">
     <div class="card" style="width:100%; max-width:380px; margin:0; box-shadow:0 10px 25px rgba(0,0,0,0.3);">
         <h2 style="text-align:center; font-size:1.3rem;">🚛 Gestão de Frota</h2>
-        <p style="text-align:center; font-size:0.85rem; color:#64748b; margin-top:-4px;">Entre com sua conta para sincronizar seus dados na nuvem</p>
+        <p id="login-subtitulo" style="text-align:center; font-size:0.85rem; color:#64748b; margin-top:-4px;">Entre com seu e-mail e senha (ou crie seu acesso automaticamente)</p>
         <div class="form-group" style="margin-bottom:10px;">
             <label>Seu E-mail</label>
             <input type="email" id="login-email" placeholder="motorista@email.com">
         </div>
-                <div class="form-group" style="margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:14px;">
             <label>Sua Senha (mínimo 6 caracteres)</label>
             <div style="position:relative; display:flex; align-items:center;">
                 <input type="password" id="login-senha" placeholder="******" style="padding-right:42px;">
                 <button type="button" onclick="alternarVisibilidadeSenha('login-senha', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
             </div>
         </div>
-        <button type="button" class="btn-primary btn-big" onclick="fazerLogin()">🔓 Entrar no Aplicativo</button>
-        <button type="button" class="btn-success btn-big" style="margin-top:8px;" onclick="criarContaMotorista()">➕ Primeiro Acesso (Criar Conta)</button>
+        <button type="button" class="btn-primary btn-big" onclick="fazerLoginUnificado()">🔓 Entrar / Continuar</button>
         <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%;">🔑 Esqueci minha senha</button>
         <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
     </div>
 </div>
-<header>
+        <header style="position:relative;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width: 100%;">
+            <h3 style="margin:0; font-size:1.05rem;">🚛 Gestão de Frota <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 6px; border-radius:10px; vertical-align:middle;">☁️ Salvo na Nuvem</span></h3>
+            <div class="menu-engrenagem-wrap no-print">
+                <button type="button" class="btn-light" style="padding:3px 7px; font-size:0.95rem; min-height:auto;" onclick="toggleMenuEngrenagem(event)" title="Configurações">⚙️</button>
+                <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
+                <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
+                <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
+                    <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
+                </div>
+            </div>
+        </div>
     <div>
-        <h1>🚛 Gestão de Frota <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.75rem; background:#16a34a; padding:2px 7px; border-radius:10px; vertical-align:middle;">☁️ Online</span></h1>
         <div style="display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap;">
             <small>Veículo:</small>
             <select id="select-veiculo-ativo" style="padding:4px 8px; font-size:0.85rem; width:auto; font-weight:bold; color:#1e3a8a;" onchange="trocarVeiculoAtivo()"></select>
@@ -146,10 +168,8 @@
             <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
         </label>
         <button class="btn-light admin-only" style="display:none;" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtd-lixeira">0</span>)</button>
-        <button class="btn-danger admin-only" style="display:none;" onclick="limparBase()">⚠️ Zerar</button>
-        <button class="btn-warning admin-only" style="display:none;" onclick="abrirModalRegras()">📐 Parâmetros</button>
-        <button class="btn-light admin-only" style="display:none;" onclick="alterarSenhaAdmin()">🔑 Senha Admin</button>
-        <button class="btn-danger admin-only" style="display:none;" onclick="encerrarContaDefinitivo()">❌ Encerrar Conta</button>
+        <!--<button class="btn-danger admin-only" style="display:none;" onclick="limparBase()">⚠️ Zerar</button>-->
+        
         <button class="btn-danger" onclick="sairDaConta()">🚪 Sair</button>
     </div>
 </header>
@@ -182,6 +202,8 @@
             <div class="form-group"><label>Valor Frete (R$)</label><input type="text" inputmode="numeric" id="v-frete" oninput="this.value = formatarDecimalBR(this.value)"></div>
             <div class="form-group"><label>Imposto CT-e (R$)</label><input type="text" inputmode="numeric" id="v-imposto" oninput="this.value = formatarDecimalBR(this.value)"></div>
             <div class="form-group"><label>Km Rotograma (Editável)</label><input type="text" inputmode="numeric" id="v-rotograma" oninput="this.value = formatarMilhar(this.value)"></div>
+            <div class="form-group"><label>Violações Vel. / Freada</label><input type="number" id="v-violacoes" value="0" min="0"></div>
+            <div class="form-group"><label>Violações Cerca Eletr.</label><input type="number" id="v-cerca" value="0" min="0"></div>
             </div>
             <button id="btn-salvar-viagem" class="btn-primary btn-big" onclick="adicionarViagem()">✅ Salvar Viagem</button>
             <button id="btn-cancelar-viagem" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoViagem()">❌ Cancelar Edição</button></div>
@@ -252,7 +274,13 @@
                 </div>
             </div>
             <button class="btn-primary btn-big" onclick="salvarTipoMacro()">➕ Salvar / Atualizar Macro</button>
-            <div id="lista-macros-config" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+            <details style="margin-top:12px; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.88rem; color:#1e3a8a;">
+                    📋 Ver / Editar Macros Cadastradas
+                </summary>
+                <div id="lista-macros-config" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </details>
+
         </div>
 
         <div class="card admin-only" style="display:none;">
@@ -261,16 +289,13 @@
                 <div class="form-group"><label>De</label><input type="date" id="j-filtro-ini" onchange="renderizarJornada()"></div>
                 <div class="form-group"><label>Até</label><input type="date" id="j-filtro-fim" onchange="renderizarJornada()"></div>
             </div>
-            <div class="kpi-grid">
-                <div class="kpi-box"><span>Horas Normais (até 8h/dia)</span><strong id="jh-normal">00:00</strong></div>
-                <div class="kpi-box"><span>Hora Extra 50%</span><strong id="jh-extra50" style="color:var(--warning)">00:00</strong></div>
-                <div class="kpi-box"><span>Hora Extra 100% (Dom/Fer)</span><strong id="jh-extra100" style="color:var(--danger)">00:00</strong></div>
-                <div class="kpi-box"><span>Espera / Carga (Peso 30%)</span><strong id="jh-espera30" style="color:var(--primary-light)">00:00</strong></div>
-                <div class="kpi-box">
-    <span>Horas de Descanso / Refeição</span>
-    <strong id="jh-descanso" style="color:#dc2626;">00:00</strong>
-</div>
-                <div class="kpi-box kpi-highlight"><span>Total Equivalente (Pagar)</span><strong id="jh-total-pagar">00:00</strong></div>
+                        <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                <div class="kpi-box" style="padding: 9px;"><span>Horas Normais (até 8h)</span><strong id="jh-normal">00:00</strong></div>
+                <div class="kpi-box" style="padding: 9px;"><span>Hora Extra 50%</span><strong id="jh-extra50" style="color:var(--warning)">00:00</strong></div>
+                <div class="kpi-box" style="padding: 9px;"><span>Hora Extra 100% (Dom/Fer)</span><strong id="jh-extra100" style="color:var(--danger)">00:00</strong></div>
+                <div class="kpi-box" style="padding: 9px;"><span>Espera / Carga (30%)</span><strong id="jh-espera30" style="color:var(--primary-light)">00:00</strong></div>
+                <div class="kpi-box" style="padding: 9px;"><span>Descanso / Refeição</span><strong id="jh-descanso" style="color:#dc2626;">00:00</strong></div>
+                <div class="kpi-box kpi-highlight" style="padding: 9px;"><span>Total a Pagar</span><strong id="jh-total-pagar">00:00</strong></div>
             </div>
         </div>
 
@@ -363,8 +388,7 @@
             </div>
                 <div class="form-group"><label>Data Inicial</label><input type="date" id="c-inicio" onchange="calcularComissao()"></div>
                 <div class="form-group"><label>Data Final</label><input type="date" id="c-fim" onchange="calcularComissao()"></div>
-                <div class="form-group"><label>Violações Vel. / Freada Brusca</label><input type="number" id="c-violacoes" value="0" onchange="calcularComissao()"></div>
-                <div class="form-group"><label>Violações Cerca Eletr.</label><input type="number" id="c-cerca" value="0" onchange="calcularComissao()"></div>
+            
             </div>
             <p id="print-periodo-titulo" style="font-weight:bold; color:#1e3a8a; margin-top:10px;"></p>
             <div class="kpi-grid">
@@ -393,6 +417,15 @@
             <div class="table-responsive">
                 <table id="tabela-comissao-abast">
                     <thead><tr><th>Data</th><th>Posto</th><th>Km</th><th>Diesel (L)</th><th>Arla (L)</th><th>Valor (R$)</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+            <div class="card">
+            <h2>Violações de Telemetria no Período (<span id="qtd-viol-periodo">0</span>)</h2>
+            <div class="table-responsive">
+                <table id="tabela-comissao-violacoes">
+                    <thead><tr><th>Saída</th><th>Origem ➔ Destino</th><th>CTRC/NF</th><th>Vel. / Freada</th><th>Cerca Eletr.</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -453,68 +486,153 @@ const MACROS_PADRAO = [
         { nome: 'Aguardando Carregamento', tipo: 'espera' },
         { nome: 'Aguardando Descarga', tipo: 'espera' }
     ];
+    async function gerarHashLocal(texto) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function iniciarSessao() {
     const st = document.getElementById('login-status');
     if (st) st.innerText = '';
     if (!sb) { document.getElementById('tela-login').style.display = 'none'; return; }
+    
+    document.getElementById('login-email').value = '';
+    document.getElementById('login-senha').value = '';
+    document.getElementById('tela-login').style.display = 'flex';
+}
+if (sb) {
+    sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+            const novaSenha = await pedirSenhaOculta(
+                '🔐 Nova Senha de Acesso',
+                'Link confirmado! Digite sua NOVA senha de login (mínimo 6 caracteres):'
+            );
+            if (novaSenha === null) return;
+            if (novaSenha.trim().length < 6) {
+                alert('A senha deve ter pelo menos 6 caracteres.');
+                return;
+            }
+            const { error } = await sb.auth.updateUser({ password: novaSenha.trim() });
+            if (error) {
+                alert('Erro ao atualizar senha: ' + error.message);
+            } else {
+                const email = session?.user?.email?.toLowerCase() || '';
+                if (email) {
+                    const novoHash = await gerarHashLocal(email + ':' + novaSenha.trim());
+                    localStorage.setItem('frotaHashLocal', novoHash);
+                }
+                alert('✅ Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
+            }
+        }
+    });
+}
 
-    const usuarioSalvo = localStorage.getItem('frotaUsuarioSalvo');
-    if (usuarioSalvo && !navigator.onLine) {
-        usuarioAtual = JSON.parse(usuarioSalvo);
-        document.getElementById('tela-login').style.display = 'none';
-        const badge = document.getElementById('status-nuvem');
-        if (badge) { badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b'; }
+async function fazerLoginUnificado() {
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-senha').value;
+    const st = document.getElementById('login-status');
+    st.style.color = '#dc2626';
+    
+    if (!email || password.length < 6) {
+        st.innerText = 'Informe um e-mail válido e senha com no mínimo 6 caracteres.';
         return;
     }
-
+    
+    const hashDigitado = await gerarHashLocal(email + ':' + password);
+    const hashSalvo = localStorage.getItem('frotaHashLocal');
+    const usuarioSalvo = localStorage.getItem('frotaUsuarioSalvo');
+    
+    // 1. DESBLOQUEIO OFFLINE (sem internet na estrada, mas já logou antes neste aparelho)
+    if (!navigator.onLine) {
+        if (usuarioSalvo && hashSalvo && hashDigitado === hashSalvo) {
+            usuarioAtual = JSON.parse(usuarioSalvo);
+            document.getElementById('tela-login').style.display = 'none';
+            const badge = document.getElementById('status-nuvem');
+            if (badge) { badge.innerText = '📴 Offline (Desbloqueado)';
+                badge.style.background = '#64748b'; }
+            verificarDocumentosVencendo();
+            return;
+        }
+        st.innerText = '📴 Sem internet. Para primeiro acesso ou outra conta, conecte-se à rede.';
+        return;
+    }
+    
+    // 2. FLUXO ONLINE: Verifica se o e-mail já existe no banco de dados
+    st.style.color = '#d97706';
+    st.innerText = 'Verificando cadastro...';
+    
     try {
-        const { data: { session } } = await sb.auth.getSession();
-        if (session) {
-            usuarioAtual = session.user;
+        const { data: existe, error: errCheck } = await sb.rpc('email_ja_cadastrado', { p_email: email });
+        if (errCheck) {
+            st.style.color = '#dc2626';
+            st.innerText = 'Erro ao verificar e-mail: ' + errCheck.message;
+            return;
+        }
+        
+        if (existe) {
+            st.innerText = 'Entrando...';
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) {
+                st.style.color = '#dc2626';
+                st.innerText = error.message.toLowerCase().includes('confirmed') ?
+                    '📩 Confirme seu cadastro no link enviado ao seu e-mail antes de entrar.' :
+                    '❌ Senha incorreta para este e-mail.';
+                return;
+            }
+            usuarioAtual = data.user;
             localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
+            localStorage.setItem('frotaHashLocal', hashDigitado);
+            st.innerText = '';
             document.getElementById('tela-login').style.display = 'none';
             await carregarDadosDaNuvem();
-        } else if (usuarioSalvo) {
-            usuarioAtual = JSON.parse(usuarioSalvo);
+        } else {
+            st.innerText = '';
+            if (!confirm(`🆕 E-mail ainda não cadastrado:\n${email}\n\nDeseja criar sua conta agora como Primeiro Acesso?`)) return;
+            
+            st.innerText = 'Criando sua conta...';
+            const { data, error } = await sb.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo: window.location.origin + window.location.pathname }
+            });
+            if (error) {
+                st.style.color = '#dc2626';
+                st.innerText = 'Erro ao criar conta: ' + error.message;
+                return;
+            }
+            if (!data.session) {
+                st.style.color = '#16a34a';
+                st.innerText = '📩 Conta criada! Abra seu e-mail e clique no link de confirmação para liberar o login.';
+                return;
+            }
+            usuarioAtual = data.user;
+            localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
+            localStorage.setItem('frotaHashLocal', hashDigitado);
             document.getElementById('tela-login').style.display = 'none';
+            salvarDB();
+            verificarParametrosIniciais();
         }
-    } catch (e) {
-        if (usuarioSalvo) {
-            usuarioAtual = JSON.parse(usuarioSalvo);
-            document.getElementById('tela-login').style.display = 'none';
-        }
+    } catch (err) {
+        st.style.color = '#dc2626';
+        st.innerText = '📴 Falha de conexão. Verifique sua internet.';
     }
 }
 
-async function fazerLogin() {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-senha').value;
-    const st = document.getElementById('login-status');
-
-    if (!navigator.onLine) {
-        st.innerText = '📴 Sem sinal de internet. Conecte-se para entrar na conta.';
-        return;
-    }
-    if (!sb) {
-        st.innerText = '⚠️ Servidor indisponível. Recarregue a página com internet.';
-        return;
-    }
-
-    st.innerText = 'Conectando...';
-    try {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) {
-            st.innerText = error.message.toLowerCase().includes('fetch') ? '📴 Sem conexão com a internet.' : 'Erro: E-mail ou senha inválidos.';
+async function sairDaConta() {
+    if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
+        if (navigator.onLine && sb && usuarioAtual) await salvarNaNuvem();
+        if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
+            alert('⚠️ Você tem lançamentos que ainda não subiram para a nuvem!\n\nAguarde o selo verde "☁️ Salvo na Nuvem" aparecer no topo antes de sair.');
             return;
         }
-        usuarioAtual = data.user;
-        localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
-        st.innerText = '';
-        document.getElementById('tela-login').style.display = 'none';
-        await carregarDadosDaNuvem();
-    } catch (err) {
-        st.innerText = '📴 Falha de conexão. Verifique sua internet e tente novamente.';
     }
+    if (!confirm('Bloquear e sair da conta neste aparelho?\n(Seus dados continuam salvos e você pode entrar novamente mesmo offline usando sua senha)')) return;
+    
+    usuarioAtual = null;
+    modoAdminAtivo = false;
+    document.getElementById('login-senha').value = '';
+    alertaDocsExibidoNestaSessao = false;
+    document.getElementById('tela-login').style.display = 'flex';
 }
 async function recuperarSenhaMotorista() {
     const email = document.getElementById('login-email').value.trim();
@@ -542,20 +660,6 @@ async function recuperarSenhaMotorista() {
         st.innerText = '📩 Link enviado! Verifique seu e-mail (e a caixa de Spam) para criar uma nova senha.';
     }
 }
-async function criarContaMotorista() {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-senha').value;
-    const st = document.getElementById('login-status');
-    if (password.length < 6) { st.innerText = 'A senha deve ter pelo menos 6 dígitos.'; return; }
-    st.innerText = 'Criando sua conta...';
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) { st.innerText = 'Erro ao criar conta: ' + error.message; return; }
-    usuarioAtual = data.user;
-    document.getElementById('tela-login').style.display = 'none';
-    salvarDB();
-    alert('✅ Conta criada com sucesso! Seus dados agora estão protegidos na nuvem.');
-}
-
 async function carregarDadosDaNuvem() {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
@@ -568,7 +672,7 @@ async function carregarDadosDaNuvem() {
     }
 
     if (!navigator.onLine) {
-        badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b';
+        badge.innerText = '📴 Offline (Salvo no Celular)'; badge.style.background = '#64748b';
         return;
     }
 
@@ -594,13 +698,16 @@ async function carregarDadosDaNuvem() {
             localStorage.removeItem('frotaPendenteNuvem');
             localStorage.setItem('frotaAppDB', JSON.stringify(db));
             renderizarTudo();
+            verificarParametrosIniciais();
+            verificarDocumentosVencendo();
+
             badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
         } else {
             // Primeiro acesso da conta (ainda não existe registro no servidor)
             await salvarNaNuvem(true);
         }
     } catch (e) {
-        badge.innerText = '📴 Offline (Salvo no celular)'; badge.style.background = '#64748b';
+        badge.innerText = '📴 Offline (Salvo no Celular)'; badge.style.background = '#64748b';
     }
 }
 
@@ -638,31 +745,6 @@ async function salvarNaNuvem(forcarVazio = false) {
     }
 }
 
-async function sairDaConta() {
-    if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
-        if (navigator.onLine && sb && usuarioAtual) {
-            await salvarNaNuvem();
-        }
-        if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
-            alert('⚠️ Você tem lançamentos que ainda não subiram para a nuvem!\n\nVerifique sua conexão com a internet e aguarde o selo verde "☁️ Salvo na Nuvem" aparecer no topo antes de sair.');
-            return;
-        }
-    }
-
-    if (!confirm('Sair da conta neste aparelho?\n(Seus dados continuam salvos na nuvem e voltam quando você entrar novamente)')) return;
-
-    localStorage.removeItem('frotaAppDB');
-    localStorage.removeItem('frotaUsuarioSalvo');
-    localStorage.removeItem('frotaPendenteNuvem');
-    Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
-    usuarioAtual = null;
-
-    const telaLogin = document.getElementById('tela-login');
-    if (telaLogin) telaLogin.style.display = 'flex';
-
-    try { if (sb) await sb.auth.signOut(); } catch (e) {}
-    location.reload();
-}
 function salvarDB() {
     localStorage.setItem('frotaAppDB', JSON.stringify(db));
     renderizarTudo();
@@ -702,50 +784,63 @@ function pedirSenhaOculta(titulo, descricao, mostrarEsqueci = false) {
 
 async function alternarModoAdmin() {
     if (!modoAdminAtivo) {
-        if (!db.senhaAdmin) {
+        if (!navigator.onLine || !sb || !usuarioAtual) {
+            alert('📴 Conecte-se à internet para validar o acesso Administrador.');
+            return;
+        }
+        const { data: temSenha, error: errCheck } = await sb.rpc('admin_tem_senha');
+        if (errCheck) { alert('Erro ao verificar permissão: ' + errCheck.message); return; }
+        
+        if (!temSenha) {
             const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha pessoal (mínimo 4 dígitos) para proteger as configurações:');
             if (nova === null) return;
             if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
-            db.senhaAdmin = nova.trim();
+            const { data: ok } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
+            if (!ok) { alert('❌ Erro ao cadastrar senha Admin.'); return; }
+            delete db.senhaAdmin;
             salvarDB();
-            alert('✅ Senha Admin cadastrada com sucesso!');
+            alert('✅ Senha Admin protegida no servidor com sucesso!');
         } else {
             const senha = await pedirSenhaOculta('🔐 Acesso Administrador', 'Digite sua senha de Administrador:', true);
             if (senha === null) return;
-            if (senha !== db.senhaAdmin) {
+            const { data: valida } = await sb.rpc('admin_validar_senha', { p_senha: senha });
+            if (!valida) {
                 alert('❌ Senha Admin incorreta!');
                 return;
             }
+            if (db.senhaAdmin) { delete db.senhaAdmin;
+                salvarDB(); }
         }
         modoAdminAtivo = true;
     } else {
         modoAdminAtivo = false;
     }
+    
     document.querySelectorAll('.admin-only').forEach(el => {
-    if (!modoAdminAtivo) {
-        el.style.display = 'none';
-    } else {
-        el.style.display = el.classList.contains('card') ? 'block' : 'inline-flex';
-    }
-});
-document.querySelectorAll('.driver-only').forEach(el => el.style.display = modoAdminAtivo ? 'none' : 'block');
+        if (!modoAdminAtivo) {
+            el.style.display = 'none';
+        } else {
+            el.style.display = el.classList.contains('card') ? 'block' : 'inline-flex';
+        }
+    });
+    document.querySelectorAll('.driver-only').forEach(el => el.style.display = modoAdminAtivo ? 'none' : 'block');
     const btn = document.getElementById('btn-toggle-admin');
     btn.innerText = modoAdminAtivo ? '🔓 Sair Admin' : '🔒 Admin';
     btn.className = modoAdminAtivo ? 'btn-warning' : 'btn-light';
 }
 
 async function alterarSenhaAdmin() {
+    if (!navigator.onLine || !sb) { alert('📴 Conecte-se à internet para alterar a senha Admin.'); return; }
     const atual = await pedirSenhaOculta('🔑 Alterar Senha Admin', 'Digite sua senha Admin atual:');
     if (atual === null) return;
-    if (atual !== db.senhaAdmin) { alert('❌ Senha atual incorreta!'); return; }
     
     const nova = await pedirSenhaOculta('🔑 Nova Senha Admin', 'Digite a NOVA senha Admin (mínimo 4 dígitos):');
     if (nova === null) return;
     if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
     
-    db.senhaAdmin = nova.trim();
-    salvarDB();
-    alert('✅ Senha Admin alterada e salva na nuvem!');
+    const { data: ok, error } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim(), p_atual: atual });
+    if (error || !ok) { alert('❌ Senha atual incorreta!'); return; }
+    alert('✅ Senha Admin alterada com segurança no servidor!');
 }
 
 async function recuperarSenhaAdmin() {
@@ -765,9 +860,8 @@ async function recuperarSenhaAdmin() {
         if (novaAdmin !== null) alert('A senha deve ter pelo menos 4 caracteres.');
         return;
     }
-    db.senhaAdmin = novaAdmin.trim();
-    salvarDB();
-    alert('✅ Nova senha Admin salva com sucesso!');
+    const { data: ok } = await sb.rpc('admin_redefinir_senha', { p_nova: novaAdmin.trim() });
+    if (ok) alert('✅ Nova senha Admin salva no servidor!');
 }
 
 function limparLixeiraExpirada() {
@@ -780,9 +874,7 @@ async function limparBase() {
     if (!confirm('⚠️ ATENÇÃO TOTAL!\n\nIsso vai apagar TODAS as viagens, abastecimentos, diárias, jornadas, documentos, rotogramas e vigências desta conta.\n\nDeseja realmente ZERAR tudo?')) return;
     if (!confirm('Confirma pela segunda vez? Essa ação limpa toda a base atual.')) return;
 
-    const senhaAtualAdmin = db.senhaAdmin || '';
     db = {
-        senhaAdmin: senhaAtualAdmin,
         veiculoAtivo: 'PADRAO',
         veiculos: ['PADRAO'],
         config: { comissao: 12, mediaMeta: 2.5, almoco: 30, janta: 30, pernoite: 50, placas: '', tara: 0, lotacao: 0, pbtc: 0 },
@@ -805,9 +897,11 @@ async function limparBase() {
 function abrirAba(idAba, btn) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
-    document.getElementById(idAba).classList.add('active'); btn.classList.add('active');
+    document.getElementById(idAba).classList.add('active');
+    btn.classList.add('active');
     if (idAba === 'comissao') calcularComissao();
 }
+
 function setAgora(id) {
     const d = new Date();
     document.getElementById(id).value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
@@ -1057,6 +1151,8 @@ function formatarParaInputDateTime(str) {
 }
 function editarViagem(id) {
     const v = db.viagens.find(item => String(item.id) === String(id)); if (!v) return;
+        document.getElementById('v-violacoes').value = v.violacoes || 0;
+    document.getElementById('v-cerca').value = v.cerca || 0;
     document.getElementById('v-edit-id').value = v.id;
     document.getElementById('v-data-saida').value = formatarParaInputDateTime(v.dataSaida);
     document.getElementById('v-origem').value = v.origem; document.getElementById('v-destino').value = v.destino;
@@ -1073,6 +1169,8 @@ function editarViagem(id) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function cancelarEdicaoViagem() {
+    document.getElementById('v-violacoes').value = '0';
+    document.getElementById('v-cerca').value = '0';
     document.getElementById('v-edit-id').value = '';
     ['v-origem', 'v-destino', 'v-cliente', 'v-empresa', 'v-km-saida', 'v-km-chegada', 'v-data-chegada', 'v-ctrc', 'v-frete', 'v-imposto', 'v-rotograma'].forEach(id => {
         const el = document.getElementById(id);
@@ -1136,7 +1234,9 @@ function adicionarViagem() {
         frete: lerDecimalBR('v-frete'),
         imposto: lerDecimalBR('v-imposto'),
         kmRotograma,
-        rotogramaEstimado
+        rotogramaEstimado,
+        violacoes: parseInt(document.getElementById('v-violacoes').value, 10) || 0,
+        cerca: parseInt(document.getElementById('v-cerca').value, 10) || 0,
     };
     
     if (editId) {
@@ -1191,39 +1291,7 @@ function adicionarAbastecimento() {
 }
 function timeToMin(t) { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; }
 function minToHHMM(min) { if (min < 0) min += 1440; return `${String(Math.floor(min/60)).padStart(2,'0')}:${String(Math.round(min%60)).padStart(2,'0')}`; }
-function editarMacro(id) {
-    const m = db.macros.find(x => String(x.id) === String(id)); if (!m) return;
-    document.getElementById('m-edit-id').value = m.id; document.getElementById('m-data').value = m.data;
-    document.getElementById('m-inicio').value = m.ini || ''; document.getElementById('m-p1').value = m.p1 || ''; document.getElementById('m-r1').value = m.r1 || '';
-    document.getElementById('m-p2').value = m.p2 || ''; document.getElementById('m-r2').value = m.r2 || ''; document.getElementById('m-ref-ini').value = m.refIni || '';
-    document.getElementById('m-ref-fim').value = m.refFim || ''; document.getElementById('m-aguard-ini').value = m.agIni || ''; document.getElementById('m-aguard-fim').value = m.agFim || ''; document.getElementById('m-fim').value = m.fim || '';
-    const btn = document.getElementById('btn-salvar-macro'); btn.innerText = '💾 Atualizar Jornada'; btn.className = 'btn-warning btn-big';
-    document.getElementById('btn-cancelar-macro').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-function cancelarEdicaoMacro() {
-    ['m-edit-id','m-inicio','m-p1','m-r1','m-p2','m-r2','m-ref-ini','m-ref-fim','m-aguard-ini','m-aguard-fim','m-fim'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('m-data').value = new Date().toISOString().slice(0,10);
-    const btn = document.getElementById('btn-salvar-macro'); btn.innerText = '⏱️ Salvar Jornada do Dia'; btn.className = 'btn-primary btn-big';
-    document.getElementById('btn-cancelar-macro').style.display = 'none';
-}
-function adicionarMacro() {
-    const editId = document.getElementById('m-edit-id').value;
-    const data = document.getElementById('m-data').value, ini = document.getElementById('m-inicio').value, fim = document.getElementById('m-fim').value;
-    if (!data || !ini) { alert('Preencha Data e Início.'); return; }
-    const p1 = document.getElementById('m-p1').value, r1 = document.getElementById('m-r1').value, p2 = document.getElementById('m-p2').value, r2 = document.getElementById('m-r2').value;
-    const refIni = document.getElementById('m-ref-ini').value, refFim = document.getElementById('m-ref-fim').value, agIni = document.getElementById('m-aguard-ini').value, agFim = document.getElementById('m-aguard-fim').value;
-    let desc = 0;
-    if (p1 && r1) desc += Math.max(0, timeToMin(r1) - timeToMin(p1));
-    if (p2 && r2) desc += Math.max(0, timeToMin(r2) - timeToMin(p2));
-    if (refIni && refFim) desc += Math.max(0, timeToMin(refFim) - timeToMin(refIni));
-    let aguard = (agIni && agFim) ? Math.max(0, timeToMin(agFim) - timeToMin(agIni)) : 0;
-    let horasRodadas = 'Em aberto';
-    if (fim) { let total = timeToMin(fim) - timeToMin(ini); if (total < 0) total += 1440; horasRodadas = minToHHMM(Math.max(0, total - desc - aguard)); }
-    const reg = { id: editId ? Number(editId) : Date.now(), data, ini, p1, r1, p2, r2, refIni, refFim, agIni, agFim, fim, horasRodadas, horasDescanso: minToHHMM(desc), horasAguardando: minToHHMM(aguard) };
-   if (editId) { const idx = db.macros.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('macros', db.macros[idx]); db.macros[idx] = reg; } }
-    else db.macros.push(reg);
-    cancelarEdicaoMacro(); salvarDB();
-}
+
 function editarDiaria(id) {
     const d = db.diarias.find(x => String(x.id) === String(id)); if (!d) return;
     document.getElementById('d-edit-id').value = d.id; document.getElementById('d-data').value = d.data;
@@ -1256,7 +1324,7 @@ function cancelarEdicaoDoc() {
 }
 function adicionarDocumento() {
     const editId = document.getElementById('doc-edit-id').value, nome = document.getElementById('doc-nome').value.trim(); if (!nome) { alert('Digite o documento.'); return; }
-    const doc = { id: editId ? Number(editId) : Date.now(), veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO', nome, troca: document.getElementById('doc-troca').value, validade: document.getElementById('doc-validade').value };
+    const doc = { id: editId ? Number(editId) : Date.now(), veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO', nome, troca: document.getElementById('doc-troca').value, validade: document.getElementById('doc-validade').value, ignorarAlerta: false };
     if (editId) { const idx = db.documentos.findIndex(x => String(x.id) === String(editId)); if (idx >= 0) { registrarSnapshotEdicao('documentos', db.documentos[idx]); db.documentos[idx] = doc; } }
     else db.documentos.push(doc);
     cancelarEdicaoDoc(); salvarDB();
@@ -1395,7 +1463,6 @@ function restaurarDaLixeira(idLixeira) {
 function calcularComissao() {
     const dtIni = document.getElementById('c-inicio').value, dtFim = document.getElementById('c-fim').value;
     const veicFiltro = document.getElementById('c-veiculo')?.value || 'TODOS';
-    const violacoes = parseInt(document.getElementById('c-violacoes').value) || 0, cerca = parseInt(document.getElementById('c-cerca').value) || 0;
     document.getElementById('print-periodo-titulo').innerText = `Veículo: ${veicFiltro === 'TODOS' ? 'Todos' : veicFiltro} | ` + ((dtIni || dtFim) ? `Período: ${dtIni || 'Início'} até ${dtFim || 'Hoje'}` : 'Todo o histórico');
 
         const viagensF = db.viagens.filter(v => {
@@ -1404,7 +1471,8 @@ function calcularComissao() {
         const dtRef = v.dataSaida.slice(0, 10);
         return (!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim);
     });
-
+        const violacoes = viagensF.reduce((acc, v) => acc + (parseInt(v.violacoes, 10) || 0), 0);
+        const cerca = viagensF.reduce((acc, v) => acc + (parseInt(v.cerca, 10) || 0), 0);
     const abastF = db.abastecimentos.filter(a => {
         const aPl = a.veiculo || 'PADRAO';
         if (veicFiltro !== 'TODOS' && aPl !== veicFiltro) return false;
@@ -1471,6 +1539,11 @@ const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) 
     const viagensCarregadas = viagensF.filter(v => v.ctrc.toLowerCase() !== 'vazio');
     document.getElementById('qtd-v-periodo').innerText = viagensCarregadas.length;
     document.querySelector('#tabela-comissao-viagens tbody').innerHTML = viagensCarregadas.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${formatarMilhar(Math.max(0,v.kmChegada-v.kmSaida))}</td><td>${formatarMilhar(v.kmRotograma)}</td><td>${v.frete.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td><td>${v.imposto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
+        const viagensComViol = viagensF.filter(v => (v.violacoes || 0) > 0 || (v.cerca || 0) > 0);
+    document.getElementById('qtd-viol-periodo').innerText = `${violacoes + cerca} (${viagensComViol.length} viagem(ns))`;
+    document.querySelector('#tabela-comissao-violacoes tbody').innerHTML = viagensComViol.length > 0
+        ? viagensComViol.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
+        : `<tr><td colspan="5" style="text-align:center; color:#15803d; padding:12px;">✅ Nenhuma violação registrada neste período!</td></tr>`;
     document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
     document.querySelector('#tabela-comissao-abast tbody').innerHTML = listaAbastValidos.map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
 }
@@ -1526,9 +1599,7 @@ function renderizarTudo() {
 
     const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
     document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice().reverse().map(a => `<tr data-dt="${a.data}"><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button></td></tr>`).join('');
-
-
-            const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
+    const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
     if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
 
     let somaD = 0; const dIni = document.getElementById('d-filtro-ini')?.value || '', dFim = document.getElementById('d-filtro-fim')?.value || '';
@@ -1541,13 +1612,30 @@ function renderizarTudo() {
     }).join('');
     document.getElementById('total-diarias-valor').innerText = somaD.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+     const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
     const docsVisiveis = db.documentos.filter(doc => vAtivo === 'TODOS' || (doc.veiculo || 'PADRAO') === vAtivo);
-    document.querySelector('#tabela-documentos tbody').innerHTML = [...docsVisiveis].sort((a, b) => !a.validade ? 1 : !b.validade ? -1 : a.validade.localeCompare(b.validade)).map(doc => {
-        let st = 'Sem validade';
-        if (doc.validade) { const diff = Math.ceil((new Date(doc.validade + 'T00:00:00') - hoje) / 86400000); st = diff < 0 ? `<span class="badge badge-danger">VENCIDO (${Math.abs(diff)}d)</span>` : diff <= 30 ? `<span class="badge badge-warning">Vence em ${diff}d</span>` : `<span class="badge badge-success">Em dia (${diff}d)</span>`; }
-        return `<tr><td><b>${doc.nome}</b></td><td>${doc.troca || '-'}</td><td>${doc.validade || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button></td></tr>`;
-    }).join('');
+    document.querySelector('#tabela-documentos tbody').innerHTML = [...docsVisiveis]
+        .sort((a, b) => {
+            if (!!a.ignorarAlerta !== !!b.ignorarAlerta) return a.ignorarAlerta ? 1 : -1;
+            if (!a.validade) return 1;
+            if (!b.validade) return -1;
+            return a.validade.localeCompare(b.validade);
+        })
+        .map(doc => {
+            let st = 'Sem validade';
+            if (doc.ignorarAlerta) {
+                st = `<span class="badge" style="background:#e2e8f0; color:#475569; cursor:pointer;" title="Toque para reativar alerta" onclick="reativarAlertaDoc(${doc.id})">🔕 Ignorado</span>`;
+            } else if (doc.validade) {
+                const diff = Math.ceil((new Date(doc.validade + 'T00:00:00') - hoje) / 86400000);
+                st = diff < 0 ?
+                    `<span class="badge badge-danger">VENCIDO (${Math.abs(diff)}d)</span>` :
+                    diff <= 30 ?
+                    `<span class="badge badge-warning">Vence em ${diff}d</span>` :
+                    `<span class="badge badge-success">Em dia (${diff}d)</span>`;
+            }
+            return `<tr style="${doc.ignorarAlerta ? 'opacity:0.65;' : ''}"><td><b>${doc.nome}</b></td><td>${doc.troca || '-'}</td><td>${doc.validade || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button></td></tr>`;
+        }).join('');
 
     const qtdEstimadas = db.rotogramas.filter(r => r.estimado).length;
     document.getElementById('qtd-rotas').innerHTML = `${db.rotogramas.length}` + (qtdEstimadas > 0 ? ` <span class="badge badge-warning">⚠️ ${qtdEstimadas} estimada(s)</span>` : '');
@@ -1635,6 +1723,8 @@ function formatarViagensPlanilha(lista) {
             'Km no Rotograma': isVazio ? 0 : (v.kmRotograma || 0),
             'Km rodado vazio': isVazio ? kmRodado : '',
             'Km rodado carregado': !isVazio ? kmRodado : '',
+            'Violações Vel./Freada': v.violacoes || 0,
+            'Violações Cerca': v.cerca || 0,
             'Veículo': v.veiculo || 'PADRAO'
         };
     });
@@ -1814,77 +1904,108 @@ function exportarBackupCompletoExcel() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarJornadaPlanilha(db.jornada?.eventos)), "Jornada");
     XLSX.writeFile(wb, `Backup_Completo_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 async function encerrarContaDefinitivo() {
-    if (!usuarioAtual || !sb) {
-        alert('Você precisa estar conectado à internet e logado para encerrar a conta.');
+    if (!usuarioAtual || !sb || !navigator.onLine) {
+        alert('📴 Você precisa estar conectado à internet e logado para encerrar a conta.');
         return;
     }
 
     const emailUsuario = usuarioAtual.email || 'sua conta';
-    if (!confirm(`⚠️ ENCERRAMENTO DEFINITIVO DE CONTA\n\nDeseja baixar uma cópia completa dos seus dados e apagar PERMANENTEMENTE a conta (${emailUsuario}) e todos os seus registros do banco de dados?\n\nEssa ação não pode ser desfeita.`)) return;
+    if (!confirm(`⚠️ ENCERRAMENTO DEFINITIVO DE CONTA\n\nDeseja baixar uma cópia completa em Excel e apagar PERMANENTEMENTE a conta (${emailUsuario})?`)) return;
 
-    const confirmacao = prompt('Para confirmar a exclusão definitiva, digite APAGAR em letras maiúsculas:');
-    if (confirmacao !== 'APAGAR') {
-        alert('Operação cancelada. Seus dados continuam salvos.');
-        return;
+    const { data: temSenha } = await sb.rpc('admin_tem_senha');
+    if (!temSenha) {
+        const nova = await pedirSenhaOculta('🔐 Criar Senha Admin', 'Crie uma senha Admin (mínimo 4 dígitos) para autorizar o encerramento:');
+        if (!nova || nova.trim().length < 4) {
+            if (nova !== null) alert('A senha deve ter pelo menos 4 caracteres.');
+            return;
+        }
+        await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
+    } else {
+        const senha = await pedirSenhaOculta('🔐 Confirmar Encerramento', 'Digite sua Senha de Administrador para apagar a conta:', true);
+        if (senha === null) return;
+
+        const { data: valida } = await sb.rpc('admin_validar_senha', { p_senha: senha });
+        if (!valida) {
+            alert('❌ Senha Admin incorreta! Operação cancelada.');
+            return;
+        }
     }
 
-        // 1. Gera e baixa a planilha Excel completa antes de apagar os dados
-        try {
-        exportarBackupCompletoExcel();
-    } catch (e) {}
-
-    // Aguarda 1,5 segundo para o celular concluir o download do Excel
+    try { exportarBackupCompletoExcel(); } catch (e) {}
     await new Promise(r => setTimeout(r, 1500));
 
-    // 2. Apaga a linha de backup e o cadastro do usuário no Supabase
     try {
         await sb.from('frota_backups').delete().eq('user_id', usuarioAtual.id);
         const { error } = await sb.rpc('excluir_minha_conta');
-        if (error) {
-            alert('Erro ao excluir conta no servidor: ' + error.message);
-            return;
-        }
+        if (error) { alert('Erro ao excluir conta no servidor: ' + error.message); return; }
     } catch (err) {
         alert('Falha de conexão ao tentar excluir a conta.');
         return;
     }
 
-    // 3. Limpa tudo do celular e volta para a tela de login
     localStorage.removeItem('frotaAppDB');
     localStorage.removeItem('frotaUsuarioSalvo');
+    localStorage.removeItem('frotaHashLocal');
     localStorage.removeItem('frotaPendenteNuvem');
     Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
     usuarioAtual = null;
 
-    alert('✅ Sua planilha Excel foi baixada na pasta Downloads e sua conta foi excluída permanentemente.');
-    setTimeout(() => location.reload(), 1000);}
+    alert('✅ Planilha Excel baixada e conta excluída permanentemente.');
+    setTimeout(() => location.reload(), 1000);
+}
 
+function ehViagemDuplicada(nova, existente) {
+    const norm = (s) => String(s || '').trim().toLowerCase();
+    return norm(nova.dataSaida) === norm(existente.dataSaida) &&
+        norm(nova.dataChegada) === norm(existente.dataChegada) &&
+        norm(nova.origem) === norm(existente.origem) &&
+        norm(nova.destino) === norm(existente.destino) &&
+        Number(nova.kmSaida || 0) === Number(existente.kmSaida || 0) &&
+        Number(nova.kmChegada || 0) === Number(existente.kmChegada || 0) &&
+        norm(nova.ctrc) === norm(existente.ctrc) &&
+        Math.abs(Number(nova.frete || 0) - Number(existente.frete || 0)) < 0.01 &&
+        Math.abs(Number(nova.imposto || 0) - Number(existente.imposto || 0)) < 0.01;
+}
 
-    function importarExcel(e) {if (typeof XLSX === 'undefined') { alert('Biblioteca Excel não carregada.'); return; }
-    const file = e.target.files[0]; if (!file) return;
+function ehAbastDuplicado(novo, existente) {
+    const norm = (s) => String(s || '').trim().toLowerCase();
+    return norm(novo.data) === norm(existente.data) &&
+        norm(novo.posto) === norm(existente.posto) &&
+        Number(novo.km || 0) === Number(existente.km || 0) &&
+        Math.abs(Number(novo.litros || 0) - Number(existente.litros || 0)) < 0.01 &&
+        Math.abs(Number(novo.valor || 0) - Number(existente.valor || 0)) < 0.01;
+}
 
-    if (!confirm(`📂 Importar dados da planilha:\n"${file.name}"?\n\nOs registros serão adicionados ao banco atual (clique em Cancelar para desistir).`)) {
+function importarExcel(e) {
+    if (typeof XLSX === 'undefined') { alert('Biblioteca Excel não carregada.'); return; }
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (!confirm(`📂 Importar dados da planilha:\n"${file.name}"?\n\nO sistema vai conferir automaticamente se já existem registros idênticos antes de salvar.`)) {
         e.target.value = '';
         return;
     }
     
     const reader = new FileReader();
     reader.onload = function(ev) {
-        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-        let importados = 0, seq = 1;
-        wb.SheetNames.forEach(name => {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            let seq = 1;
+            const novos = { viagens: [], abastecimentos: [], documentos: [], diarias: [], jornada: [], rotasCount: 0 };
+            const suspeitos = [];        wb.SheetNames.forEach(name => {
             if (name.toLowerCase().includes('comiss') || name.toLowerCase().includes('cálculo')) return;
             const matriz = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
             let tipo = '', cols = {};
             matriz.forEach(linha => {
                 const celulas = linha.map(c => String(c).trim());
                 if (celulas.includes('Origem') && celulas.includes('Distância (Km)')) { tipo = 'rotograma'; cols = { o: celulas.indexOf('Origem'), d: celulas.indexOf('Destino'), c: celulas.indexOf('Cliente'), k: celulas.indexOf('Distância (Km)') }; return; }
+                if (celulas.includes('Cidade Origem')) { tipo = 'viagem'; cols = { o: celulas.indexOf('Cidade Origem'), ks: celulas.indexOf('Km Saída'), ds: celulas.findIndex(x => x.includes('Saída') && x.includes('Data')), emp: celulas.indexOf('Empresa'), d: celulas.indexOf('Cidade destino'), kc: celulas.indexOf('Km Chegada'), dc: celulas.findIndex(x => x.includes('Chegada') && x.includes('Data')), nf: celulas.findIndex(x => x.includes('CTRC')), fr: celulas.indexOf('$ Frete'), imp: celulas.findIndex(x => x.includes('Imposto')), rot: celulas.indexOf('Km no Rotograma'), cli: celulas.indexOf('Cliente'), viol: celulas.indexOf('Violações Vel./Freada'), cerca: celulas.indexOf('Violações Cerca') }; return; }
                 if (celulas.includes('Documento/Equipamento')) { tipo = 'doc'; cols = { n: celulas.indexOf('Documento/Equipamento'), t: celulas.indexOf('Data de troca'), v: celulas.indexOf('Data de Validade') }; return; }
                 if (celulas.includes('Posto') && celulas.includes('km')) { tipo = 'abast'; cols = { dt: celulas.indexOf('Data'), p: celulas.indexOf('Posto'), k: celulas.indexOf('km'), l: celulas.findIndex(x => x.includes('combustível')), a: celulas.findIndex(x => x.includes('Arla')), v: celulas.findIndex(x => x.includes('Valor')) }; return; }
-                if (celulas.includes('Cidade Origem')) { tipo = 'viagem'; cols = { o: celulas.indexOf('Cidade Origem'), ks: celulas.indexOf('Km Saída'), ds: celulas.findIndex(x => x.includes('Saída') && x.includes('Data')), emp: celulas.indexOf('Empresa'), d: celulas.indexOf('Cidade destino'), kc: celulas.indexOf('Km Chegada'), dc: celulas.findIndex(x => x.includes('Chegada') && x.includes('Data')), nf: celulas.findIndex(x => x.includes('CTRC')), fr: celulas.indexOf('$ Frete'), imp: celulas.findIndex(x => x.includes('Imposto')), rot: celulas.indexOf('Km no Rotograma'), cli: celulas.indexOf('Cliente') }; return; }
-               if (celulas.includes('Data') && celulas.includes('Almoço') && celulas.includes('Pernoite')) { tipo = 'diaria'; cols = { dt: celulas.indexOf('Data'), al: celulas.indexOf('Almoço'), ja: celulas.indexOf('Janta'), pe: celulas.indexOf('Pernoite') }; return; }
+                if (celulas.includes('Data') && celulas.includes('Almoço') && celulas.includes('Pernoite')) { tipo = 'diaria'; cols = { dt: celulas.indexOf('Data'), al: celulas.indexOf('Almoço'), ja: celulas.indexOf('Janta'), pe: celulas.indexOf('Pernoite') }; return; }
                 if (celulas.includes('Data e Hora') && celulas.includes('Macro')) { tipo = 'jornada'; cols = { dt: celulas.indexOf('Data e Hora'), m: celulas.indexOf('Macro'), obs: celulas.indexOf('Observação'), fer: celulas.indexOf('Feriado') }; return; }
+
                 const fmtData = (val, comHora = false) => {
                     if (typeof val === 'number' && val > 20000) {
                         const d = XLSX.SSF.parse_date_code(val);
@@ -1895,20 +2016,121 @@ async function encerrarContaDefinitivo() {
                     const iso = s.replace(' ', 'T');
                     return comHora ? (iso.length === 10 ? `${iso}T00:00` : iso.slice(0, 16)) : iso.slice(0, 10);
                 };
-                if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) { sincronizarRotograma(celulas[cols.o], celulas[cols.d], celulas[cols.c] || '', parseFloat(linha[cols.k])); importados++; }
-                else if (tipo === 'doc' && celulas[cols.n]) { db.documentos.push({ id: Date.now() + (seq++), nome: celulas[cols.n], troca: fmtData(linha[cols.t]), validade: fmtData(linha[cols.v]) }); importados++; }
-                else if (tipo === 'abast' && celulas[cols.p] && parseFloat(linha[cols.l]) > 0) { db.abastecimentos.push({ id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), posto: celulas[cols.p], km: parseFloat(linha[cols.k]) || 0, litros: parseFloat(linha[cols.l]) || 0, arla: parseFloat(linha[cols.a]) || 0, valor: parseFloat(linha[cols.v]) || 0 }); importados++; }
-                else if (tipo === 'viagem' && celulas[cols.o] && celulas[cols.d]) { const ctrc = celulas[cols.nf] || 'vazio'; db.viagens.push({ id: Date.now() + (seq++), dataSaida: fmtData(linha[cols.ds], true), origem: celulas[cols.o], destino: celulas[cols.d], cliente: celulas[cols.cli] || '', empresa: celulas[cols.emp] || '', kmSaida: parseFloat(linha[cols.ks]) || 0, kmChegada: parseFloat(linha[cols.kc]) || 0, dataChegada: fmtData(linha[cols.dc], true), ctrc, frete: parseFloat(linha[cols.fr]) || 0, imposto: parseFloat(linha[cols.imp]) || 0, kmRotograma: ctrc.toLowerCase() === 'vazio' ? 0 : (parseFloat(linha[cols.rot]) || 0) }); importados++; }
-                                else if (tipo === 'diaria' && celulas[cols.dt]) { db.diarias.push({ id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), almoco: parseInt(linha[cols.al]) || 0, janta: parseInt(linha[cols.ja]) || 0, pernoite: parseInt(linha[cols.pe]) || 0 }); importados++; }
-                else if (tipo === 'jornada' && celulas[cols.dt] && celulas[cols.m]) { if (!db.jornada) db.jornada = { tipos: [...MACROS_PADRAO], eventos: [] }; db.jornada.eventos.push({ id: String(Date.now() + (seq++)), dt: fmtData(linha[cols.dt], true), macro: celulas[cols.m], obs: celulas[cols.obs] || '', feriado: String(celulas[cols.fer] || '').toLowerCase() === 'sim' }); importados++; }
+
+                if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) {
+                    sincronizarRotograma(celulas[cols.o], celulas[cols.d], celulas[cols.c] || '', parseFloat(linha[cols.k]));
+                    novos.rotasCount++;
+                } else if (tipo === 'doc' && celulas[cols.n]) {
+                    const obj = { id: Date.now() + (seq++), nome: celulas[cols.n], troca: fmtData(linha[cols.t]), validade: fmtData(linha[cols.v]) };
+                    const dup = (db.documentos || []).find(x => x.nome.toLowerCase() === obj.nome.toLowerCase() && (x.validade || '') === (obj.validade || ''));
+                    if (dup) suspeitos.push({ tipo: 'documentos', item: obj, placaExistente: dup.veiculo, titulo: `📄 Doc: ${obj.nome}`, detalhe: `Validade: ${obj.validade || 'Indet.'}` });
+                    else novos.documentos.push(obj);
+                } else if (tipo === 'abast' && celulas[cols.p] && parseFloat(linha[cols.l]) > 0) {
+                    const obj = { id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), posto: celulas[cols.p], km: parseFloat(linha[cols.k]) || 0, litros: parseFloat(linha[cols.l]) || 0, arla: parseFloat(linha[cols.a]) || 0, valor: parseFloat(linha[cols.v]) || 0 };
+                    const dup = (db.abastecimentos || []).find(x => ehAbastDuplicado(obj, x));
+                    if (dup) suspeitos.push({ tipo: 'abastecimentos', item: obj, placaExistente: dup.veiculo, titulo: `⛽ Abast: ${obj.data} - ${obj.posto}`, detalhe: `Km: ${formatarMilhar(obj.km)} | ${obj.litros}L | R$ ${obj.valor.toFixed(2)}` });
+                    else novos.abastecimentos.push(obj);
+                } else if (tipo === 'viagem' && celulas[cols.o] && celulas[cols.d]) {
+                    const ctrc = celulas[cols.nf] || 'vazio';
+                    const obj = {
+                        id: Date.now() + (seq++), dataSaida: fmtData(linha[cols.ds], true), origem: celulas[cols.o], destino: celulas[cols.d],
+                        cliente: celulas[cols.cli] || '', empresa: celulas[cols.emp] || '', kmSaida: parseFloat(linha[cols.ks]) || 0,
+                        kmChegada: parseFloat(linha[cols.kc]) || 0, dataChegada: fmtData(linha[cols.dc], true), ctrc,
+                        frete: parseFloat(linha[cols.fr]) || 0, imposto: parseFloat(linha[cols.imp]) || 0,
+                        kmRotograma: ctrc.toLowerCase() === 'vazio' ? 0 : (parseFloat(linha[cols.rot]) || 0),
+                        violacoes: cols.viol >= 0 ? (parseInt(linha[cols.viol], 10) || 0) : 0,
+                        cerca: cols.cerca >= 0 ? (parseInt(linha[cols.cerca], 10) || 0) : 0
+                    };
+                    const dup = (db.viagens || []).find(x => ehViagemDuplicada(obj, x));
+                    if (dup) {
+                        suspeitos.push({
+                            tipo: 'viagens', item: obj, placaExistente: dup.veiculo,
+                            titulo: `🛣️ ${obj.dataSaida.replace('T', ' ')} | ${obj.origem} ➔ ${obj.destino}`,
+                            detalhe: `CTRC: ${obj.ctrc} | Km: ${formatarMilhar(obj.kmSaida)}→${formatarMilhar(obj.kmChegada)} | Frete: R$ ${obj.frete.toFixed(2)}`
+                        });
+                    } else {
+                        novos.viagens.push(obj);
+                    }
+                } else if (tipo === 'diaria' && celulas[cols.dt]) {
+                    const obj = { id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), almoco: parseInt(linha[cols.al]) || 0, janta: parseInt(linha[cols.ja]) || 0, pernoite: parseInt(linha[cols.pe]) || 0 };
+                    const dup = (db.diarias || []).find(x => x.data === obj.data && x.almoco === obj.almoco && x.janta === obj.janta && x.pernoite === obj.pernoite);
+                    if (dup) suspeitos.push({ tipo: 'diarias', item: obj, titulo: `🍽️ Diária: ${obj.data}`, detalhe: `Almoço:${obj.almoco} Janta:${obj.janta} Pernoite:${obj.pernoite}` });
+                    else novos.diarias.push(obj);
+                } else if (tipo === 'jornada' && celulas[cols.dt] && celulas[cols.m]) {
+                    const obj = { id: String(Date.now() + (seq++)), dt: fmtData(linha[cols.dt], true), macro: celulas[cols.m], obs: celulas[cols.obs] || '', feriado: String(celulas[cols.fer] || '').toLowerCase() === 'sim' };
+                    const dup = (db.jornada?.eventos || []).find(x => x.dt === obj.dt && x.macro.toLowerCase() === obj.macro.toLowerCase());
+                    if (dup) suspeitos.push({ tipo: 'jornada', item: obj, titulo: `⏱️ Jornada: ${obj.dt.replace('T', ' ')}`, detalhe: `Macro: ${obj.macro}` });
+                    else novos.jornada.push(obj);
+                }
             });
         });
-            db.veiculoAtivo = 'PADRAO';
-        salvarDB();
-        alert(`Importação concluída! ${importados} registros carregados.\n\nEles já estão visíveis na opção "Sem Placa (Novos)" no topo para você vincular ao veículo desejado.`);
+        e.target.value = '';
+        filaImportacaoPendente = { novos, suspeitos };
+
+        if (suspeitos.length === 0) {
+            confirmarImportacaoFiltrada();
+            return;
+        }
+
+        const totalNovos = novos.viagens.length + novos.abastecimentos.length + novos.documentos.length + novos.diarias.length + novos.jornada.length + novos.rotasCount;
+        document.getElementById('dup-resumo').innerHTML = `✅ <b>${totalNovos}</b> registro(s) inédito(s) prontos para entrar.<br>⚠️ <b>${suspeitos.length}</b> registro(s) parecem já existir no banco de dados:`;
+        document.getElementById('lista-duplicados-import').innerHTML = suspeitos.map((s, idx) => {
+            const placaInfo = (s.placaExistente && s.placaExistente !== 'PADRAO') ? ` <span class="badge badge-warning">Já na placa ${s.placaExistente}</span>` : '';
+            return `<label style="display:flex; align-items:flex-start; gap:8px; border:1px solid #cbd5e1; border-radius:8px; padding:9px; margin-bottom:8px; background:#fff; cursor:pointer;">
+                <input type="checkbox" class="chk-dup-import" data-idx="${idx}" style="width:auto; margin-top:3px;">
+                <div style="font-size:0.82rem; line-height:1.35;">
+                    <div style="font-weight:700; color:#1e293b;">${s.titulo}${placaInfo}</div>
+                    <div style="color:#475569;">${s.detalhe}</div>
+                </div>
+            </label>`;
+        }).join('');
+
+        document.getElementById('modal-duplicados').style.display = 'flex';
     };
     reader.readAsArrayBuffer(file);
 }
+
+function confirmarImportacaoFiltrada() {
+    if (!filaImportacaoPendente) return;
+    const { novos, suspeitos } = filaImportacaoPendente;
+
+    document.querySelectorAll('.chk-dup-import:checked').forEach(chk => {
+        const s = suspeitos[Number(chk.getAttribute('data-idx'))];
+        if (s) novos[s.tipo].push(s.item);
+    });
+
+    db.viagens.push(...novos.viagens);
+    db.abastecimentos.push(...novos.abastecimentos);
+    db.documentos.push(...novos.documentos);
+    db.diarias.push(...novos.diarias);
+    if (novos.jornada.length > 0) {
+        if (!db.jornada) db.jornada = { tipos: [...MACROS_PADRAO], eventos: [] };
+        db.jornada.eventos.push(...novos.jornada);
+    }
+
+    const totalAdicionados = novos.viagens.length + novos.abastecimentos.length + novos.documentos.length + novos.diarias.length + novos.jornada.length + novos.rotasCount;
+    const totalIgnorados = suspeitos.length - document.querySelectorAll('.chk-dup-import:checked').length;
+
+    document.getElementById('modal-duplicados').style.display = 'none';
+    filaImportacaoPendente = null;
+
+    if (totalAdicionados > 0) {
+        db.veiculoAtivo = 'PADRAO';
+        salvarDB();
+    } else {
+        renderizarTudo();
+    }
+
+    alert(`✅ Importação finalizada!\n• ${totalAdicionados} registro(s) novo(s) adicionado(s).\n• ${totalIgnorados} duplicado(s) ignorado(s).`);
+}
+
+function cancelarImportacaoDuplicados() {
+    document.getElementById('modal-duplicados').style.display = 'none';
+    filaImportacaoPendente = null;
+    renderizarTudo();
+    alert('Importação cancelada. Nenhum registro foi alterado.');
+}
+
 
 const hojeStr = new Date().toISOString().slice(0,10);
 ['a-data','m-data','d-data'].forEach(id => { const el = document.getElementById(id); if (el) el.value = hojeStr; });
@@ -1961,7 +2183,6 @@ function salvarRegraVigencia() {
     calcularComissao();
     renderizarListaRegras();
 
-    renderizarListaRegras();
     alert(`✅ Parâmetros salvos com vigência a partir de ${vigencia.split('-').reverse().join('/')}!`);
 }
 
@@ -2251,6 +2472,159 @@ document.addEventListener('DOMContentLoaded', () => {
         inp.parentElement.appendChild(btnLimpar);
     });
 });
+const EMAIL_SUPORTE = 'djanirfernandes1@gmail.com';
+
+function toggleMenuEngrenagem(e) {
+    e.stopPropagation();
+    const menu = document.getElementById('menu-engrenagem-lista');
+    menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+}
+
+function fecharMenuEngrenagem() {
+    const menu = document.getElementById('menu-engrenagem-lista');
+    if (menu) menu.style.display = 'none';
+}
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.menu-engrenagem-wrap')) fecharMenuEngrenagem();
+});
+
+function abrirModalFaleConosco() {
+    document.getElementById('fc-descricao').value = '';
+    document.getElementById('fc-imagens').value = '';
+    document.getElementById('modal-fale-conosco').style.display = 'flex';
+}
+
+async function enviarFaleConosco() {
+    const desc = document.getElementById('fc-descricao').value.trim();
+    const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
+    if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
+
+    const userEmail = usuarioAtual?.email || 'Não identificado';
+    const textoCompleto = `Para: ${EMAIL_SUPORTE}\nAssunto: Suporte App Gestão de Frota\nUsuário: ${userEmail}\n\nDescrição:\n${desc}`;
+
+    // 1. No celular (Chrome / App instalado): abre o menu nativo com Gmail, Outlook, Yahoo, etc. e imagens anexadas
+    if (navigator.share) {
+        try {
+            const dadosShare = {
+                title: 'Suporte App Gestão de Frota',
+                text: textoCompleto
+            };
+            if (arquivos.length > 0 && navigator.canShare && navigator.canShare({ files: arquivos })) {
+                dadosShare.files = arquivos;
+            }
+            await navigator.share(dadosShare);
+            document.getElementById('modal-fale-conosco').style.display = 'none';
+            return;
+        } catch (err) {
+            if (err.name === 'AbortError') return;
+        }
+    }
+
+    // 2. Copia o texto para a área de transferência (garantia caso use webmail no navegador)
+    try { await navigator.clipboard.writeText(textoCompleto); } catch (e) {}
+
+    document.getElementById('modal-fale-conosco').style.display = 'none';
+    const assunto = encodeURIComponent('Suporte App Gestão de Frota');
+    const corpo = encodeURIComponent(`Usuário: ${userEmail}\n\nDescrição:\n${desc}`);
+
+    // Abre o cliente de e-mail padrão do sistema (Outlook, Gmail, Yahoo, Mail, etc.)
+    window.location.href = `mailto:${EMAIL_SUPORTE}?subject=${assunto}&body=${corpo}`;
+}
+
+function verificarParametrosIniciais() {
+    if (!usuarioAtual) return;
+    if (!db.regrasVigencia || db.regrasVigencia.length === 0) {
+        abrirModalRegras();
+    }
+}
+let alertaDocsExibidoNestaSessao = false;
+
+function ignorarDocumentoAlerta(id) {
+    const doc = (db.documentos || []).find(d => String(d.id) === String(id));
+    if (doc) {
+        doc.ignorarAlerta = true;
+        salvarDB();
+    }
+    alertaDocsExibidoNestaSessao = false;
+    verificarDocumentosVencendo();
+}
+
+function reativarAlertaDoc(id) {
+    const doc = (db.documentos || []).find(d => String(d.id) === String(id));
+    if (doc && confirm(`Reativar alertas de vencimento para "${doc.nome}"?`)) {
+        doc.ignorarAlerta = false;
+        salvarDB();
+    }
+}
+
+function verificarDocumentosVencendo() {
+    if (!usuarioAtual || alertaDocsExibidoNestaSessao) return;
+    if (document.getElementById('modal-regras')?.style.display === 'flex') return;
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    // Pega apenas a validade mais recente de cada documento por placa (evita alertar renovados)
+    const maisRecentes = {};
+    (db.documentos || []).forEach(doc => {
+        if (!doc.validade || doc.ignorarAlerta) return;
+        const chave = `${doc.nome.trim().toLowerCase()}_${doc.veiculo || 'PADRAO'}`;
+        if (!maisRecentes[chave] || doc.validade > maisRecentes[chave].validade) {
+            maisRecentes[chave] = doc;
+        }
+    });
+
+    const criticos = Object.values(maisRecentes).map(doc => {
+        const diff = Math.ceil((new Date(doc.validade + 'T00:00:00') - hoje) / 86400000);
+        return diff <= 7 ? { ...doc, diff } : null;
+    }).filter(Boolean).sort((a, b) => a.diff - b.diff);
+
+    if (criticos.length === 0) {
+        document.getElementById('modal-alerta-docs').style.display = 'none';
+        return;
+    }
+    alertaDocsExibidoNestaSessao = true;
+
+    const box = document.getElementById('lista-alerta-docs');
+    box.innerHTML = criticos.map(d => {
+        const statusTexto = d.diff < 0
+            ? `<span class="badge badge-danger">VENCIDO há ${Math.abs(d.diff)} dia(s)</span>`
+            : d.diff === 0
+                ? `<span class="badge badge-danger">VENCE HOJE!</span>`
+                : `<span class="badge badge-warning">Vence em ${d.diff} dia(s)</span>`;
+        const placaTag = (d.veiculo && d.veiculo !== 'PADRAO') ? ` <small style="color:#64748b;">(${d.veiculo})</small>` : '';
+        const valBR = d.validade.split('-').reverse().join('/');
+
+        return `
+            <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                    <div style="font-weight:700; color:#1e293b;">${d.nome}${placaTag}</div>
+                    <div style="font-size:0.8rem; color:#475569; margin:3px 0;">Validade: <b>${valBR}</b></div>
+                    ${statusTexto}
+                </div>
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                    <button type="button" class="btn-primary btn-sm" onclick="irParaAtualizarDocumento(${d.id})">✏️ Atualizar</button>
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="ignorarDocumentoAlerta(${d.id})">🔕 Ignorar</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('modal-alerta-docs').style.display = 'flex';
+}
+
+function irParaAtualizarDocumento(id) {
+    document.getElementById('modal-alerta-docs').style.display = 'none';
+    const btnAbaDocs = document.querySelector('nav button[onclick*="documentos"]');
+    if (btnAbaDocs) abrirAba('documentos', btnAbaDocs);
+    editarDocumento(id);
+}
+function alternarTodosDuplicados() {
+    const chks = Array.from(document.querySelectorAll('.chk-dup-import'));
+    const marcar = chks.some(c => !c.checked);
+    chks.forEach(c => c.checked = marcar);
+}
 
 </script>
 
@@ -2358,6 +2732,57 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="button" class="btn-warning" style="flex:1; justify-content:center;" onclick="executarExportacao('pdf')">🖨️ Gerar PDF</button>
         </div>
         <button type="button" class="btn-light" style="width:100%; justify-content:center; border:1px solid #cbd5e1;" onclick="document.getElementById('modal-exportar').style.display='none'">Cancelar</button>
+    </div>
+</div>
+<!-- Modal Fale Conosco -->
+<div id="modal-fale-conosco" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:420px; margin:0;">
+        <h2 style="margin-top:0;">✉️ Fale Conosco / Suporte</h2>
+        <p style="font-size:0.85rem; color:#475569; margin-bottom:10px;">Descreva o problema ou sugestão e anexe prints da tela se desejar.</p>
+        <div class="form-group" style="margin-bottom:10px;">
+            <label>Descrição do Problema</label>
+            <textarea id="fc-descricao" rows="4" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit;" placeholder="Explique o que aconteceu..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+            <label>Anexar Imagens (Opcional)</label>
+            <input type="file" id="fc-imagens" accept="image/*" multiple>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-primary" style="flex:1; justify-content:center;" onclick="enviarFaleConosco()">Enviar E-mail</button>
+            <button type="button" class="btn-light" style="border:1px solid #cbd5e1;" onclick="document.getElementById('modal-fale-conosco').style.display='none'">Cancelar</button>
+        </div>
+    </div>
+</div>
+<!-- Modal Alerta de Vencimento de Documentos (7 dias) -->
+<div id="modal-alerta-docs" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:440px; max-height:85vh; overflow-y:auto; margin:0; border-top: 5px solid #d97706;">
+        <h2 style="margin-top:0; color:#b45309;">⚠️ Documentos Próximos do Vencimento</h2>
+        <p style="font-size:0.85rem; color:#475569; margin-top:-4px;">Os itens abaixo estão vencidos ou vencem nos próximos <b>7 dias</b>. Atualize agora ou feche para lembrar depois.</p>
+        <div id="lista-alerta-docs" style="margin:12px 0;"></div>
+        <button type="button" class="btn-light btn-big" style="border:1px solid #cbd5e1;" onclick="document.getElementById('modal-alerta-docs').style.display='none'">Fechar (Ainda não tenho o novo)</button>
+    </div>
+</div>
+<!-- Modal de Conferência de Duplicados na Importação -->
+<div id="modal-duplicados" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:12px;">
+    <div class="card" style="width:100%; max-width:520px; max-height:88vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
+        <!-- Topo Fixo -->
+        <div style="flex-shrink:0; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+            <h2 style="margin:0 0 6px 0; color:#b45309; border:none; padding:0;">⚠️ Registros Duplicados Encontrados</h2>
+            <p id="dup-resumo" style="font-size:0.84rem; color:#334155; margin:0 0 8px 0;"></p>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; padding:6px 8px; border-radius:6px; border:1px solid #cbd5e1;">
+                <span style="font-size:0.78rem; color:#475569;">Deixe desmarcado para ignorar repetidos:</span>
+                <button type="button" class="btn-light btn-sm" style="border:1px solid #94a3b8; white-space:nowrap;" onclick="alternarTodosDuplicados()">☑️ Marcar / Desmarcar Todos</button>
+            </div>
+        </div>
+
+        <!-- Lista com Rolagem Interna -->
+        <div id="lista-duplicados-import" style="flex:1; overflow-y:auto; padding:10px 2px; min-height:120px;"></div>
+
+        <!-- Rodapé Sempre Visível -->
+        <div style="flex-shrink:0; border-top:1px solid #e2e8f0; padding-top:10px; display:flex; gap:8px; background:#fff;">
+            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="confirmarImportacaoFiltrada()">✅ Concluir Importação</button>
+            <button type="button" class="btn-danger" onclick="cancelarImportacaoDuplicados()">Cancelar</button>
+        </div>
     </div>
 </div>
 
