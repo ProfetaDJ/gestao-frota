@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <title>Controle de Frota & Comissão</title>
-    <meta name="theme-color" content="#1e3a8a">
+    <meta name="theme-color" content="#f1f5f9">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
@@ -142,7 +142,8 @@
                 <button type="button" onclick="alternarVisibilidadeSenha('login-senha', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
             </div>
         </div>
-        <button type="button" class="btn-primary btn-big" onclick="fazerLoginUnificado()">🔓 Entrar / Continuar</button>
+                <button type="button" class="btn-primary btn-big" onclick="fazerLoginUnificado()">🔓 Entrar / Continuar</button>
+        <button type="button" id="btn-login-biometria" class="btn-success btn-big" style="display:none; margin-top:8px;" onclick="entrarComBiometria()">👆 Entrar com Biometria</button>
         <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%;">🔑 Esqueci minha senha</button>
         <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
     </div>
@@ -152,11 +153,13 @@
             <h3 style="margin:0; font-size:1.05rem;">🚛 Gestão de Frota <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 6px; border-radius:10px; vertical-align:middle;">☁️ Salvo na Nuvem</span></h3>
             <div class="menu-engrenagem-wrap no-print">
                 <button type="button" class="btn-light" style="padding:3px 7px; font-size:0.95rem; min-height:auto;" onclick="toggleMenuEngrenagem(event)" title="Configurações">⚙️</button>
-                <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
-                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
-                <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
-                <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
-                    <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
+               <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
+        <button type="button" class="admin-only" style="display:none;" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
+        <button type="button" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">👆 Biometria do Aparelho</button>
+        <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
+        <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
+        <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
+        <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
                 </div>
             </div>
         </div>
@@ -481,6 +484,7 @@ const SUPABASE_URL = 'https://stnkfvnifmvakvnzjwfn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_9fF0zC_DRM0GzNlAlWPSfA_6qd1-BwD';
 const sb = (typeof supabase !== 'undefined' && !SUPABASE_URL.includes('COLE_SUA')) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let usuarioAtual = null;
+let filaImportacaoPendente = null;
 const MACROS_PADRAO = [
         { nome: 'Início de jornada', tipo: 'descanso' },
         { nome: 'Reinício', tipo: 'trabalho' },
@@ -498,14 +502,138 @@ const MACROS_PADRAO = [
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function suportaBiometriaAparelho() {
+    if (!window.PublicKeyCredential || !navigator.credentials) return false;
+    try {
+        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    } catch (e) {
+        return false;
+    }
+}
+
+async function cadastrarBiometriaLocal(email) {
+    if (!(await suportaBiometriaAparelho())) return;
+    if (localStorage.getItem('frotaBioCredId') && localStorage.getItem('frotaBioEmail') === email) return;
+    if (!confirm('👆 Deseja ativar o desbloqueio por Biometria (Digital ou Rosto) neste aparelho para entrar mais rápido nas próximas vezes?')) return;
+    
+    try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId = new TextEncoder().encode(email);
+        
+        const cred = await navigator.credentials.create({
+            publicKey: {
+                challenge,
+                rp: { name: 'Gestão de Frota' },
+                user: { id: userId, name: email, displayName: email },
+                pubKeyCredParams: [
+                    { type: 'public-key', alg: -7 },
+                    { type: 'public-key', alg: -257 }
+                ],
+                authenticatorSelection: {
+                    authenticatorAttachment: 'platform',
+                    userVerification: 'required'
+                },
+                timeout: 60000
+            }
+        });
+        
+        if (cred) {
+            const credIdBase64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+            localStorage.setItem('frotaBioCredId', credIdBase64);
+            localStorage.setItem('frotaBioEmail', email);
+            localStorage.setItem('frotaBioAtiva', 'true');
+            alert('✅ Biometria ativada com sucesso neste celular!');
+        }
+    } catch (err) {
+        console.log('Biometria não ativada:', err);
+    }
+}
+
+async function entrarComBiometria() {
+    const st = document.getElementById('login-status');
+    const credIdB64 = localStorage.getItem('frotaBioCredId');
+    const usuarioSalvo = localStorage.getItem('frotaUsuarioSalvo');
+    if (!credIdB64 || !usuarioSalvo) {
+        st.innerText = 'Biometria não configurada. Entre com e-mail e senha primeiro.';
+        return;
+    }
+    
+    try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const rawId = Uint8Array.from(atob(credIdB64), c => c.charCodeAt(0));
+        
+        const assertion = await navigator.credentials.get({
+            publicKey: {
+                challenge,
+                allowCredentials: [{ id: rawId, type: 'public-key' }],
+                userVerification: 'required',
+                timeout: 60000
+            }
+        });
+        
+        if (assertion) {
+            usuarioAtual = JSON.parse(usuarioSalvo);
+            st.innerText = '';
+            document.getElementById('tela-login').style.display = 'none';
+            if (navigator.onLine && sb) {
+                await carregarDadosDaNuvem();
+            } else {
+                const badge = document.getElementById('status-nuvem');
+                if (badge) { badge.innerText = '📴 Offline (Biometria)';
+                    badge.style.background = '#64748b'; }
+                verificarDocumentosVencendo();
+            }
+        }
+    } catch (err) {
+        st.style.color = '#dc2626';
+        st.innerText = 'Leitura biométrica cancelada ou não reconhecida.';
+    }
+}
+
 async function iniciarSessao() {
     const st = document.getElementById('login-status');
     if (st) st.innerText = '';
     if (!sb) { document.getElementById('tela-login').style.display = 'none'; return; }
     
-    document.getElementById('login-email').value = '';
+    const bioEmail = localStorage.getItem('frotaBioEmail') || '';
+    const bioAtiva = localStorage.getItem('frotaBioAtiva') === 'true' && !!localStorage.getItem('frotaBioCredId');
+    const btnBio = document.getElementById('btn-login-biometria');
+    
+    document.getElementById('login-email').value = bioAtiva ? bioEmail : '';
     document.getElementById('login-senha').value = '';
     document.getElementById('tela-login').style.display = 'flex';
+    
+    if (bioAtiva && btnBio) {
+        btnBio.style.display = 'flex';
+        setTimeout(() => entrarComBiometria(), 350);
+    } else if (btnBio) {
+        btnBio.style.display = 'none';
+    }
+}
+async function gerenciarBiometriaMenu() {
+    if (!(await suportaBiometriaAparelho())) {
+        alert('❌ Este aparelho ou navegador não possui suporte para leitura biométrica.');
+        return;
+    }
+
+    const email = usuarioAtual?.email || localStorage.getItem('frotaBioEmail');
+    if (!email) {
+        alert('Faça login com e-mail e senha primeiro.');
+        return;
+    }
+
+    const jaAtiva = localStorage.getItem('frotaBioAtiva') === 'true' && !!localStorage.getItem('frotaBioCredId');
+
+    if (jaAtiva) {
+        if (!confirm(`👆 A biometria já está ATIVA neste aparelho para:\n${email}\n\nDeseja REDEFINIR / CADASTRAR NOVAMENTE a digital ou rosto?`)) return;
+    }
+
+    // Limpa o registro anterior para forçar um novo cadastro biométrico
+    localStorage.removeItem('frotaBioCredId');
+    localStorage.removeItem('frotaBioEmail');
+    await cadastrarBiometriaLocal(email);
 }
 if (sb) {
     sb.auth.onAuthStateChange(async (event, session) => {
@@ -592,6 +720,8 @@ async function fazerLoginUnificado() {
             st.innerText = '';
             document.getElementById('tela-login').style.display = 'none';
             await carregarDadosDaNuvem();
+                localStorage.setItem('frotaBioAtiva', 'true');
+            await cadastrarBiometriaLocal(email);
         } else {
             st.innerText = '';
             if (!confirm(`🆕 E-mail ainda não cadastrado:\n${email}\n\nDeseja criar sua conta agora como Primeiro Acesso?`)) return;
@@ -636,6 +766,9 @@ async function sairDaConta() {
     if (!confirm('Bloquear e sair da conta neste aparelho?\n(Seus dados continuam salvos e você pode entrar novamente mesmo offline usando sua senha)')) return;
     
     usuarioAtual = null;
+        localStorage.setItem('frotaBioAtiva', 'false');
+    const btnBio = document.getElementById('btn-login-biometria');
+    if (btnBio) btnBio.style.display = 'none';
     modoAdminAtivo = false;
     document.getElementById('login-senha').value = '';
     alertaDocsExibidoNestaSessao = false;
@@ -1157,6 +1290,24 @@ function formatarParaInputDateTime(str) {
     const limpa = str.trim().replace(' ', 'T');
     return limpa.length === 10 ? `${limpa}T00:00` : limpa.slice(0, 16);
 }
+function formatarDataBR(str) {
+    if (!str) return '';
+    const d = String(str).trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        const [ano, mes, dia] = d.split('-');
+        return `${dia}/${mes}/${ano}`;
+    }
+    return d;
+}
+
+function formatarDataHoraBR(str) {
+    if (!str) return '';
+    const limpa = String(str).trim().replace('T', ' ');
+    const dataBR = formatarDataBR(limpa.slice(0, 10));
+    const hora = limpa.length >= 16 ? limpa.slice(11, 16) : '';
+    return hora ? `${dataBR} ${hora}` : dataBR;
+}
+
 function editarViagem(id) {
     const v = db.viagens.find(item => String(item.id) === String(id)); if (!v) return;
         document.getElementById('v-violacoes').value = v.violacoes || 0;
@@ -1634,8 +1785,10 @@ function calcularComissao() {
     let idx = pct <= -15.1 ? 0.5 : pct <= -10.1 ? 0.6 : pct <= -5.1 ? 0.7 : pct < 0 ? 0.8 : pct <= 5 ? 1.5 : pct <= 10 ? 1.6 : pct <= 15 ? 1.7 : pct <= 20 ? 1.8 : 1.9;
 
     const pctFixa = regraGeral.comissao / 100;
-    const temMovimento = viagensF.length > 0 || listaAbastValidos.length > 0;
-const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) + (cerca === 0 ? regraGeral.bonusCerca : 0)) : 0;
+const temMovimento = viagensF.length > 0 || listaAbastValidos.length > 0;
+const valorBonusViol = violacoes === 0 ? regraGeral.bonusViolacoes : (violacoes === 1 ? regraGeral.bonusViolacoes * 0.5 : 0);
+const valorBonusCerca = cerca === 0 ? regraGeral.bonusCerca : 0;
+const bonus = temMovimento ? (valorBonusViol + valorBonusCerca) : 0;
     const freteLiq = freteB - impT, fatMenosComb = Math.max(0, freteB - custoC), base = Math.max(0, freteB - custoC - (freteB * pctFixa));
     const comissao = (base * pctFixa) + (base * (idx / 100)) + bonus;
 
@@ -1652,18 +1805,20 @@ const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) 
 
     const viagensCarregadas = viagensF.filter(v => v.ctrc.toLowerCase() !== 'vazio');
     document.getElementById('qtd-v-periodo').innerText = viagensCarregadas.length;
-    document.querySelector('#tabela-comissao-viagens tbody').innerHTML = viagensCarregadas.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${formatarMilhar(Math.max(0,v.kmChegada-v.kmSaida))}</td><td>${formatarMilhar(v.kmRotograma)}</td><td>${v.frete.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td><td>${v.imposto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
-        const viagensComViol = viagensF.filter(v => (v.violacoes || 0) > 0 || (v.cerca || 0) > 0);
+        document.querySelector('#tabela-comissao-viagens tbody').innerHTML = viagensCarregadas.map(v => `<tr><td>${formatarDataBR(v.dataSaida)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${formatarMilhar(Math.max(0,v.kmChegada-v.kmSaida))}</td><td>${formatarMilhar(v.kmRotograma)}</td><td>${v.frete.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td><td>${v.imposto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
+    const viagensComViol = viagensF.filter(v => (v.violacoes || 0) > 0 || (v.cerca || 0) > 0);
     document.getElementById('qtd-viol-periodo').innerText = `${violacoes + cerca} (${viagensComViol.length} viagem(ns))`;
     document.querySelector('#tabela-comissao-violacoes tbody').innerHTML = viagensComViol.length > 0
-        ? viagensComViol.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
+        ? viagensComViol.map(v => `<tr><td>${formatarDataBR(v.dataSaida)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
         : `<tr><td colspan="5" style="text-align:center; color:#15803d; padding:12px;">✅ Nenhuma violação registrada neste período!</td></tr>`;
         document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
     document.querySelector('#tabela-comissao-abast tbody').innerHTML = [...listaAbastValidos]
-        .sort((a, b) => b.data.localeCompare(a.data) || (b.km - a.km))
-        .map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`)
+        .sort((a, b) => a.data.localeCompare(b.data) || (a.km - b.km))
+        .map(a => `<tr><td>${formatarDataBR(a.data)}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`)
         .join('');
+
 }
+
 function renderizarTudo() {
     limparLixeiraExpirada();
     if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = (db.lixeira || []).length;
@@ -1706,26 +1861,24 @@ function renderizarTudo() {
     document.getElementById('cfg-pbtc').value = db.config?.pbtc ? formatarMilhar(db.config.pbtc) : '';
     
     const viagensVisiveis = db.viagens.filter(v => vAtivo === 'TODOS' || (v.veiculo || 'PADRAO') === vAtivo);
-    document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice().reverse().map(v => {
+        document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice().sort((a, b) => String(b.dataSaida || '').localeCompare(String(a.dataSaida || '')) || (b.kmSaida - a.kmSaida)).map(v => {
         const kmHtml = v.kmChegada > 0 ? `${formatarMilhar(Math.max(0, v.kmChegada - v.kmSaida))} km` : `<span class="badge badge-warning">⏳ Em aberto</span>`;
         const rotHtml = v.kmRotograma > 0
             ? formatarMilhar(v.kmRotograma) + (v.rotogramaEstimado ? ' <span class="badge badge-warning" title="Calculado pelo odômetro real - atualizar rotograma">⚠️ Est. Real</span>' : '')
             : '0';
-        return `<tr data-dt="${v.dataSaida.slice(0, 10)}"><td>${v.dataSaida.replace('T', ' ')}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button></td></tr>`;
+        return `<tr data-dt="${v.dataSaida.slice(0, 10)}"><td>${formatarDataHoraBR(v.dataSaida)}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button></td></tr>`;
     }).join('');
-
-    const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
-    document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice().reverse().map(a => `<tr data-dt="${a.data}"><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button></td></tr>`).join('');
+const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
+   document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.km - a.km)).map(a => `<tr data-dt="${a.data}"><td>${formatarDataBR(a.data)}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button></td></tr>`).join('');
     const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
-    if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
-
+if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
     let somaD = 0; const dIni = document.getElementById('d-filtro-ini')?.value || '', dFim = document.getElementById('d-filtro-fim')?.value || '';
     const diariasF = db.diarias.filter(d => (!dIni || d.data >= dIni) && (!dFim || d.data <= dFim));
-    document.querySelector('#tabela-diarias tbody').innerHTML = diariasF.slice().reverse().map(d => {
+        document.querySelector('#tabela-diarias tbody').innerHTML = diariasF.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || ''))).map(d => {
         const regD = obterRegraNaData(d.data);
         const val = (d.almoco * regD.almoco) + (d.janta * regD.janta) + (d.pernoite * regD.pernoite);
         somaD += val;
-        return `<tr><td>${d.data}</td><td>${d.almoco ? '✅' : '-'}</td><td>${d.janta ? '✅' : '-'}</td><td>${d.pernoite ? '✅' : '-'}</td><td><b>R$ ${val.toFixed(2)}</b></td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDiaria(${d.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('diarias',${d.id})">X</button></td></tr>`;
+        return `<tr><td>${formatarDataBR(d.data)}</td><td>${d.almoco ? '✅' : '-'}</td><td>${d.janta ? '✅' : '-'}</td><td>${d.pernoite ? '✅' : '-'}</td><td><b>R$ ${val.toFixed(2)}</b></td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDiaria(${d.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('diarias',${d.id})">X</button></td></tr>`;
     }).join('');
     document.getElementById('total-diarias-valor').innerText = somaD.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -1751,7 +1904,7 @@ function renderizarTudo() {
                     `<span class="badge badge-warning">Vence em ${diff}d</span>` :
                     `<span class="badge badge-success">Em dia (${diff}d)</span>`;
             }
-            return `<tr style="${doc.ignorarAlerta ? 'opacity:0.65;' : ''}"><td><b>${doc.nome}</b></td><td>${doc.troca || '-'}</td><td>${doc.validade || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button></td></tr>`;
+            return `<tr style="${doc.ignorarAlerta ? 'opacity:0.65;' : ''}"><td><b>${doc.nome}</b></td><td>${formatarDataBR(doc.troca) || '-'}</td><td>${formatarDataBR(doc.validade) || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button></td></tr>`;
         }).join('');
 
     const qtdEstimadas = db.rotogramas.filter(r => r.estimado).length;
@@ -1820,19 +1973,18 @@ function abrirModalExportar() {
     document.getElementById('modal-exportar').style.display = 'flex';
 }
 
-// Helpers que convertem os dados do app para o layout exato da planilha original
 function formatarViagensPlanilha(lista) {
-    return (lista || []).map(v => {
+    return [...(lista || [])].sort((a, b) => String(a.dataSaida || '').localeCompare(String(b.dataSaida || ''))).map(v => {
         const kmRodado = v.kmChegada > v.kmSaida ? (v.kmChegada - v.kmSaida) : 0;
         const isVazio = !v.ctrc || String(v.ctrc).toLowerCase() === 'vazio';
         return {
             'Cidade Origem': v.origem || '',
             'Km Saída': v.kmSaida || 0,
-            'Data e Hora de Saída': (v.dataSaida || '').replace('T', ' '),
+            'Data e Hora de Saída': formatarDataHoraBR(v.dataSaida),
             'Empresa': v.empresa || '',
             'Cidade destino': v.destino || '',
             'Km Chegada': v.kmChegada || '',
-            'Data e hora Chegada': (v.dataChegada || '').replace('T', ' '),
+            'Data e hora Chegada': formatarDataHoraBR(v.dataChegada),
             'CTRC / ACT / NF': v.ctrc || 'vazio',
             '$ Frete': v.frete || 0,
             '$ Imposto (CT-e)': v.imposto || 0,
@@ -1848,8 +2000,8 @@ function formatarViagensPlanilha(lista) {
 }
 
 function formatarAbastPlanilha(lista) {
-    return (lista || []).map(a => ({
-        'Data': a.data || '',
+    return [...(lista || [])].sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || (a.km - b.km)).map(a => ({
+        'Data': formatarDataBR(a.data),
         'Posto': a.posto || '',
         'km': a.km || 0,
         'combustível  (Lts.)': a.litros || 0,
@@ -1870,29 +2022,20 @@ function formatarDocsPlanilha(lista) {
         return {
             'Sequência': i + 1,
             'Documento/Equipamento': d.nome || '',
-            'Data de troca': d.troca || '',
-            'Data de Validade': d.validade || '',
+            'Data de troca': formatarDataBR(d.troca),
+            'Data de Validade': formatarDataBR(d.validade),
             'Faltam "n" dias para vencimento': dias,
             'Veículo': d.veiculo || 'PADRAO'
         };
     });
 }
 
-function formatarRotasPlanilha(lista) {
-    return (lista || []).map(r => ({
-        'Origem': r.origem || '',
-        'Destino': r.destino || '',
-        'Cliente': r.cliente || '',
-        'Distância (Km)': r.km || 0
-    }));
-}
-
 function formatarDiariasPlanilha(lista) {
-    return (lista || []).map(d => {
+    return [...(lista || [])].sort((a, b) => String(a.data || '').localeCompare(String(b.data || ''))).map(d => {
         const reg = obterRegraNaData(d.data);
         const total = (d.almoco * reg.almoco) + (d.janta * reg.janta) + (d.pernoite * reg.pernoite);
         return {
-            'Data': d.data || '',
+            'Data': formatarDataBR(d.data),
             'Almoço': d.almoco || 0,
             'Janta': d.janta || 0,
             'Pernoite': d.pernoite || 0,
@@ -1902,11 +2045,20 @@ function formatarDiariasPlanilha(lista) {
 }
 
 function formatarJornadaPlanilha(lista) {
-    return (lista || []).map(e => ({
-        'Data e Hora': (e.dt || '').replace('T', ' '),
+    return [...(lista || [])].sort((a, b) => String(a.dt || '').localeCompare(String(b.dt || ''))).map(e => ({
+        'Data e Hora': formatarDataHoraBR(e.dt),
         'Macro': e.macro || '',
         'Observação': e.obs || '',
         'Feriado': e.feriado ? 'Sim' : 'Não'
+    }));
+}
+
+function formatarRotasPlanilha(lista) {
+    return (lista || []).map(r => ({
+        'Origem': r.origem || '',
+        'Destino': r.destino || '',
+        'Cliente': r.cliente || '',
+        'Distância (Km)': r.km || 0
     }));
 }
 
@@ -2073,47 +2225,73 @@ async function encerrarContaDefinitivo() {
     setTimeout(() => location.reload(), 1000);
 }
 
-function ehViagemDuplicada(nova, existente) {
+function compararCamposImportacao(tipo, novo, existente) {
     const norm = (s) => String(s || '').trim().toLowerCase();
-    return norm(nova.dataSaida) === norm(existente.dataSaida) &&
-        norm(nova.dataChegada) === norm(existente.dataChegada) &&
-        norm(nova.origem) === norm(existente.origem) &&
-        norm(nova.destino) === norm(existente.destino) &&
-        Number(nova.kmSaida || 0) === Number(existente.kmSaida || 0) &&
-        Number(nova.kmChegada || 0) === Number(existente.kmChegada || 0) &&
-        norm(nova.ctrc) === norm(existente.ctrc) &&
-        Math.abs(Number(nova.frete || 0) - Number(existente.frete || 0)) < 0.01 &&
-        Math.abs(Number(nova.imposto || 0) - Number(existente.imposto || 0)) < 0.01;
-}
+    const numEq = (a, b) => Math.abs(Number(a || 0) - Number(b || 0)) < 0.01;
+    const fmt = (v) => String(v ?? '').replace('T', ' ').trim() || '(vazio)';
+    const diffs = [];
 
-function ehAbastDuplicado(novo, existente) {
-    const norm = (s) => String(s || '').trim().toLowerCase();
-    return norm(novo.data) === norm(existente.data) &&
-        norm(novo.posto) === norm(existente.posto) &&
-        Number(novo.km || 0) === Number(existente.km || 0) &&
-        Math.abs(Number(novo.litros || 0) - Number(existente.litros || 0)) < 0.01 &&
-        Math.abs(Number(novo.valor || 0) - Number(existente.valor || 0)) < 0.01;
-}
+    const checar = (label, vNovo, vExist, isNum = false) => {
+        const igual = isNum ? numEq(vNovo, vExist) : norm(vNovo) === norm(vExist);
+        if (!igual) diffs.push(`• <b>${label}:</b> App "${fmt(vExist)}" ➔ Excel "${fmt(vNovo)}"`);
+    };
 
+    if (tipo === 'viagens') {
+        checar('Origem', novo.origem, existente.origem);
+        checar('Destino', novo.destino, existente.destino);
+        checar('Data/Hora Saída', novo.dataSaida, existente.dataSaida);
+        checar('Data/Hora Chegada', novo.dataChegada, existente.dataChegada);
+        checar('Empresa', novo.empresa, existente.empresa);
+        checar('Cliente', novo.cliente, existente.cliente);
+        checar('Km Saída', novo.kmSaida, existente.kmSaida, true);
+        checar('Km Chegada', novo.kmChegada, existente.kmChegada, true);
+        checar('CTRC / NF', novo.ctrc, existente.ctrc);
+        checar('Frete (R$)', novo.frete, existente.frete, true);
+        checar('Imposto (R$)', novo.imposto, existente.imposto, true);
+        checar('Km Rotograma', novo.kmRotograma, existente.kmRotograma, true);
+    } else if (tipo === 'abastecimentos') {
+        checar('Data', novo.data, existente.data);
+        checar('Posto', novo.posto, existente.posto);
+        checar('Odômetro (Km)', novo.km, existente.km, true);
+        checar('Combustível (L)', novo.litros, existente.litros, true);
+        checar('Arla (L)', novo.arla, existente.arla, true);
+        checar('Valor (R$)', novo.valor, existente.valor, true);
+    } else if (tipo === 'documentos') {
+        checar('Documento', novo.nome, existente.nome);
+        checar('Data Troca', novo.troca, existente.troca);
+        checar('Data Validade', novo.validade, existente.validade);
+    } else if (tipo === 'rotogramas') {
+        checar('Origem', novo.origem, existente.origem);
+        checar('Destino', novo.destino, existente.destino);
+        checar('Cliente', novo.cliente, existente.cliente);
+        checar('Distância (Km)', novo.km, existente.km, true);
+    }
+    return diffs;
+}
 function importarExcel(e) {
     if (typeof XLSX === 'undefined') { alert('Biblioteca Excel não carregada.'); return; }
     const file = e.target.files[0];
     if (!file) return;
-    
-    if (!confirm(`📂 Importar dados da planilha:\n"${file.name}"?\n\nO sistema vai conferir automaticamente se já existem registros idênticos antes de salvar.`)) {
+
+    if (!confirm(`📂 Importar dados da planilha:\n"${file.name}"?\n\n• Registros 100% idênticos serão ignorados automaticamente.\n• Registros com alguma diferença pedirão sua decisão.`)) {
         e.target.value = '';
         return;
     }
-    
+
+    const norm = (s) => String(s || '').trim().toLowerCase();
     const reader = new FileReader();
+
     reader.onload = function(ev) {
-            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-            let seq = 1;
-            const novos = { viagens: [], abastecimentos: [], documentos: [], diarias: [], jornada: [], rotasCount: 0 };
-            const suspeitos = [];        wb.SheetNames.forEach(name => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        let seq = 1, ignoradosIdenticos = 0;
+        const novos = { viagens: [], abastecimentos: [], documentos: [], diarias: [], jornada: [], rotogramas: [] };
+        const divergentes = [];
+
+        wb.SheetNames.forEach(name => {
             if (name.toLowerCase().includes('comiss') || name.toLowerCase().includes('cálculo')) return;
             const matriz = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
             let tipo = '', cols = {};
+
             matriz.forEach(linha => {
                 const celulas = linha.map(c => String(c).trim());
                 if (celulas.includes('Origem') && celulas.includes('Distância (Km)')) { tipo = 'rotograma'; cols = { o: celulas.indexOf('Origem'), d: celulas.indexOf('Destino'), c: celulas.indexOf('Cliente'), k: celulas.indexOf('Distância (Km)') }; return; }
@@ -2123,122 +2301,250 @@ function importarExcel(e) {
                 if (celulas.includes('Data') && celulas.includes('Almoço') && celulas.includes('Pernoite')) { tipo = 'diaria'; cols = { dt: celulas.indexOf('Data'), al: celulas.indexOf('Almoço'), ja: celulas.indexOf('Janta'), pe: celulas.indexOf('Pernoite') }; return; }
                 if (celulas.includes('Data e Hora') && celulas.includes('Macro')) { tipo = 'jornada'; cols = { dt: celulas.indexOf('Data e Hora'), m: celulas.indexOf('Macro'), obs: celulas.indexOf('Observação'), fer: celulas.indexOf('Feriado') }; return; }
 
-                const fmtData = (val, comHora = false) => {
+                                const fmtData = (val, comHora = false) => {
                     if (typeof val === 'number' && val > 20000) {
-                        const d = XLSX.SSF.parse_date_code(val);
-                        const dt = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+                const d = XLSX.SSF.parse_date_code(val);
+                const dt = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
                         return comHora ? `${dt}T${String(d.H).padStart(2,'0')}:${String(d.M).padStart(2,'0')}` : dt;
                     }
-                    const s = String(val || '').trim(); if (!s) return '';
-                    const iso = s.replace(' ', 'T');
+                const s = String(val || '').trim();
+                    if (!s) return '';
+                const mBR = s.match(/^(\d{2})[-\/](\d{2})[-\/](\d{4})(?:[ T](\d{2}:\d{2}))?/);
+                    if (mBR) {
+                const dt = `${mBR[3]}-${mBR[2]}-${mBR[1]}`;
+                        return comHora ? `${dt}T${mBR[4] || '00:00'}` : dt;
+                    }
+                const iso = s.replace(' ', 'T');
                     return comHora ? (iso.length === 10 ? `${iso}T00:00` : iso.slice(0, 16)) : iso.slice(0, 10);
                 };
-
                 if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) {
-                    sincronizarRotograma(celulas[cols.o], celulas[cols.d], celulas[cols.c] || '', parseFloat(linha[cols.k]));
-                    novos.rotasCount++;
+                const obj = { id: Date.now() + (seq++), origem: padronizarCidadeUF(celulas[cols.o]), destino: padronizarCidadeUF(celulas[cols.d]), cliente: padronizarTexto(celulas[cols.c] || ''), km: parseFloat(linha[cols.k]) || 0, estimado: false };
+                const candidatos = (db.rotogramas || []).filter(x => norm(x.origem) === norm(obj.origem) && norm(x.destino) === norm(obj.destino) && norm(x.cliente) === norm(obj.cliente));
+                    if (candidatos.length === 0) novos.rotogramas.push(obj);
+                    else if (candidatos.some(x => compararCamposImportacao('rotogramas', obj, x).length === 0)) ignoradosIdenticos++;
+                    else {
+                const alvo = candidatos[0];
+                divergentes.push({ tipo: 'rotogramas', item: obj, existenteId: alvo.id, placaExistente: '', titulo: `🗺️ Rota: ${obj.origem} ➔ ${obj.destino} (${obj.cliente || 'Geral'})`, diffs: compararCamposImportacao('rotogramas', obj, alvo) });
+                    }
                 } else if (tipo === 'doc' && celulas[cols.n]) {
-                    const obj = { id: Date.now() + (seq++), nome: celulas[cols.n], troca: fmtData(linha[cols.t]), validade: fmtData(linha[cols.v]) };
-                    const dup = (db.documentos || []).find(x => x.nome.toLowerCase() === obj.nome.toLowerCase() && (x.validade || '') === (obj.validade || ''));
-                    if (dup) suspeitos.push({ tipo: 'documentos', item: obj, placaExistente: dup.veiculo, titulo: `📄 Doc: ${obj.nome}`, detalhe: `Validade: ${obj.validade || 'Indet.'}` });
-                    else novos.documentos.push(obj);
+                    const obj = { id: Date.now() + (seq++), nome: celulas[cols.n], troca: fmtData(linha[cols.t]), validade: fmtData(linha[cols.v]), ignorarAlerta: false };
+                    const candidatos = (db.documentos || []).filter(x => norm(x.nome) === norm(obj.nome));
+                    if (candidatos.length === 0) novos.documentos.push(obj);
+                    else if (candidatos.some(x => compararCamposImportacao('documentos', obj, x).length === 0)) ignoradosIdenticos++;
+                    else {
+                        const alvo = candidatos[0];
+                        divergentes.push({ tipo: 'documentos', item: obj, existenteId: alvo.id, placaExistente: alvo.veiculo, titulo: `📄 Documento: ${obj.nome}`, diffs: compararCamposImportacao('documentos', obj, alvo) });
+                    }
                 } else if (tipo === 'abast' && celulas[cols.p] && parseFloat(linha[cols.l]) > 0) {
                     const obj = { id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), posto: celulas[cols.p], km: parseFloat(linha[cols.k]) || 0, litros: parseFloat(linha[cols.l]) || 0, arla: parseFloat(linha[cols.a]) || 0, valor: parseFloat(linha[cols.v]) || 0 };
-                    const dup = (db.abastecimentos || []).find(x => ehAbastDuplicado(obj, x));
-                    if (dup) suspeitos.push({ tipo: 'abastecimentos', item: obj, placaExistente: dup.veiculo, titulo: `⛽ Abast: ${obj.data} - ${obj.posto}`, detalhe: `Km: ${formatarMilhar(obj.km)} | ${obj.litros}L | R$ ${obj.valor.toFixed(2)}` });
-                    else novos.abastecimentos.push(obj);
+                    const candidatos = (db.abastecimentos || []).filter(x => (norm(x.data) === norm(obj.data) && Number(x.km || 0) === Number(obj.km || 0)) || (norm(x.data) === norm(obj.data) && norm(x.posto) === norm(obj.posto)));
+                    if (candidatos.length === 0) novos.abastecimentos.push(obj);
+                    else if (candidatos.some(x => compararCamposImportacao('abastecimentos', obj, x).length === 0)) ignoradosIdenticos++;
+                    else {
+                        const alvo = candidatos[0];
+                        divergentes.push({ tipo: 'abastecimentos', item: obj, existenteId: alvo.id, placaExistente: alvo.veiculo, titulo: `⛽ Abastecimento: ${obj.data} | ${obj.posto}`, diffs: compararCamposImportacao('abastecimentos', obj, alvo) });
+                    }
                 } else if (tipo === 'viagem' && celulas[cols.o] && celulas[cols.d]) {
                     const ctrc = celulas[cols.nf] || 'vazio';
                     const obj = {
-                        id: Date.now() + (seq++), dataSaida: fmtData(linha[cols.ds], true), origem: celulas[cols.o], destino: celulas[cols.d],
-                        cliente: celulas[cols.cli] || '', empresa: celulas[cols.emp] || '', kmSaida: parseFloat(linha[cols.ks]) || 0,
+                        id: Date.now() + (seq++), dataSaida: fmtData(linha[cols.ds], true), origem: padronizarCidadeUF(celulas[cols.o]), destino: padronizarCidadeUF(celulas[cols.d]),
+                        cliente: padronizarTexto(celulas[cols.cli] || ''), empresa: celulas[cols.emp] || '', kmSaida: parseFloat(linha[cols.ks]) || 0,
                         kmChegada: parseFloat(linha[cols.kc]) || 0, dataChegada: fmtData(linha[cols.dc], true), ctrc,
                         frete: parseFloat(linha[cols.fr]) || 0, imposto: parseFloat(linha[cols.imp]) || 0,
                         kmRotograma: ctrc.toLowerCase() === 'vazio' ? 0 : (parseFloat(linha[cols.rot]) || 0),
                         violacoes: cols.viol >= 0 ? (parseInt(linha[cols.viol], 10) || 0) : 0,
                         cerca: cols.cerca >= 0 ? (parseInt(linha[cols.cerca], 10) || 0) : 0
                     };
-                    const dup = (db.viagens || []).find(x => ehViagemDuplicada(obj, x));
-                    if (dup) {
-                        suspeitos.push({
-                            tipo: 'viagens', item: obj, placaExistente: dup.veiculo,
-                            titulo: `🛣️ ${obj.dataSaida.replace('T', ' ')} | ${obj.origem} ➔ ${obj.destino}`,
-                            detalhe: `CTRC: ${obj.ctrc} | Km: ${formatarMilhar(obj.kmSaida)}→${formatarMilhar(obj.kmChegada)} | Frete: R$ ${obj.frete.toFixed(2)}`
-                        });
-                    } else {
-                        novos.viagens.push(obj);
+                    const candidatos = (db.viagens || []).filter(x =>
+                        (norm(x.dataSaida) === norm(obj.dataSaida) && norm(x.origem) === norm(obj.origem) && norm(x.destino) === norm(obj.destino)) ||
+                        (Number(x.kmSaida || 0) === Number(obj.kmSaida || 0) && norm(x.origem) === norm(obj.origem) && norm(x.destino) === norm(obj.destino))
+                    );
+                    if (candidatos.length === 0) novos.viagens.push(obj);
+                    else if (candidatos.some(x => compararCamposImportacao('viagens', obj, x).length === 0)) ignoradosIdenticos++;
+                    else {
+                        const alvo = candidatos[0];
+                        divergentes.push({ tipo: 'viagens', item: obj, existenteId: alvo.id, placaExistente: alvo.veiculo, titulo: `🛣️ Viagem: ${obj.dataSaida.replace('T', ' ')} | ${obj.origem} ➔ ${obj.destino}`, diffs: compararCamposImportacao('viagens', obj, alvo) });
                     }
                 } else if (tipo === 'diaria' && celulas[cols.dt]) {
                     const obj = { id: Date.now() + (seq++), data: fmtData(linha[cols.dt]), almoco: parseInt(linha[cols.al]) || 0, janta: parseInt(linha[cols.ja]) || 0, pernoite: parseInt(linha[cols.pe]) || 0 };
                     const dup = (db.diarias || []).find(x => x.data === obj.data && x.almoco === obj.almoco && x.janta === obj.janta && x.pernoite === obj.pernoite);
-                    if (dup) suspeitos.push({ tipo: 'diarias', item: obj, titulo: `🍽️ Diária: ${obj.data}`, detalhe: `Almoço:${obj.almoco} Janta:${obj.janta} Pernoite:${obj.pernoite}` });
+                    if (dup) ignoradosIdenticos++;
                     else novos.diarias.push(obj);
                 } else if (tipo === 'jornada' && celulas[cols.dt] && celulas[cols.m]) {
                     const obj = { id: String(Date.now() + (seq++)), dt: fmtData(linha[cols.dt], true), macro: celulas[cols.m], obs: celulas[cols.obs] || '', feriado: String(celulas[cols.fer] || '').toLowerCase() === 'sim' };
-                    const dup = (db.jornada?.eventos || []).find(x => x.dt === obj.dt && x.macro.toLowerCase() === obj.macro.toLowerCase());
-                    if (dup) suspeitos.push({ tipo: 'jornada', item: obj, titulo: `⏱️ Jornada: ${obj.dt.replace('T', ' ')}`, detalhe: `Macro: ${obj.macro}` });
+                    const dup = (db.jornada?.eventos || []).find(x => x.dt === obj.dt && norm(x.macro) === norm(obj.macro));
+                    if (dup) ignoradosIdenticos++;
                     else novos.jornada.push(obj);
                 }
             });
         });
+
         e.target.value = '';
-        filaImportacaoPendente = { novos, suspeitos };
+        filaImportacaoPendente = { novos, divergentes, ignoradosIdenticos };
+        if (divergentes.length === 0) { confirmarImportacaoFiltrada(); return; }
 
-        if (suspeitos.length === 0) {
-            confirmarImportacaoFiltrada();
-            return;
-        }
+        const totalNovos = novos.viagens.length + novos.abastecimentos.length + novos.documentos.length + novos.diarias.length + novos.jornada.length + novos.rotogramas.length;
+        document.getElementById('dup-resumo').innerHTML = `✅ <b>${totalNovos}</b> inédito(s) | ⏭️ <b>${ignoradosIdenticos}</b> idêntico(s) ignorado(s)<br>⚠️ <b>${divergentes.length}</b> registro(s) com diferença — escolha a ação para cada um:`;
 
-        const totalNovos = novos.viagens.length + novos.abastecimentos.length + novos.documentos.length + novos.diarias.length + novos.jornada.length + novos.rotasCount;
-        document.getElementById('dup-resumo').innerHTML = `✅ <b>${totalNovos}</b> registro(s) inédito(s) prontos para entrar.<br>⚠️ <b>${suspeitos.length}</b> registro(s) parecem já existir no banco de dados:`;
-        document.getElementById('lista-duplicados-import').innerHTML = suspeitos.map((s, idx) => {
-            const placaInfo = (s.placaExistente && s.placaExistente !== 'PADRAO') ? ` <span class="badge badge-warning">Já na placa ${s.placaExistente}</span>` : '';
-            return `<label style="display:flex; align-items:flex-start; gap:8px; border:1px solid #cbd5e1; border-radius:8px; padding:9px; margin-bottom:8px; background:#fff; cursor:pointer;">
-                <input type="checkbox" class="chk-dup-import" data-idx="${idx}" style="width:auto; margin-top:3px;">
-                <div style="font-size:0.82rem; line-height:1.35;">
-                    <div style="font-weight:700; color:#1e293b;">${s.titulo}${placaInfo}</div>
-                    <div style="color:#475569;">${s.detalhe}</div>
-                </div>
-            </label>`;
+        document.getElementById('lista-duplicados-import').innerHTML = divergentes.map((s, idx) => {
+            const placaInfo = (s.placaExistente && s.placaExistente !== 'PADRAO') ? ` <span class="badge badge-warning">Placa ${s.placaExistente}</span>` : '';
+            return `<div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px; background:#fff;">
+                <div style="font-weight:700; color:#1e293b; font-size:0.86rem; margin-bottom:6px;">${s.titulo}${placaInfo}</div>
+                <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:6px 8px; font-size:0.8rem; color:#92400e; margin-bottom:8px; line-height:1.4;">${s.diffs.join('<br>')}</div>
+                <select class="sel-acao-divergente" data-idx="${idx}" style="padding:7px; font-size:0.84rem; font-weight:600; border-color:#94a3b8;">
+                    <option value="ignorar">🚫 Não importar (manter o atual do app)</option>
+                    <option value="substituir">🔄 Substituir o atual pelo da planilha</option>
+                    <option value="novo">➕ Importar como um novo registro</option>
+                </select>
+            </div>`;
         }).join('');
 
         document.getElementById('modal-duplicados').style.display = 'flex';
     };
     reader.readAsArrayBuffer(file);
 }
-
 function confirmarImportacaoFiltrada() {
     if (!filaImportacaoPendente) return;
-    const { novos, suspeitos } = filaImportacaoPendente;
-
-    document.querySelectorAll('.chk-dup-import:checked').forEach(chk => {
-        const s = suspeitos[Number(chk.getAttribute('data-idx'))];
-        if (s) novos[s.tipo].push(s.item);
+    const { novos, divergentes, ignoradosIdenticos } = filaImportacaoPendente;
+    let qtdSubstituidos = 0,
+        qtdIgnoradosDiv = 0;
+    const logItens = [];
+    
+    const descreverItem = (col, it) => {
+        if (col === 'viagens') return `🛣️ Viagem: ${it.dataSaida?.slice(0,10)} | ${it.origem} ➔ ${it.destino} (${it.ctrc})`;
+        if (col === 'abastecimentos') return `⛽ Abast: ${it.data} | ${it.posto} (${it.litros}L - R$ ${(it.valor||0).toFixed(2)})`;
+        if (col === 'documentos') return `📄 Doc: ${it.nome} (Val: ${it.validade || 'Indet.'})`;
+        if (col === 'diarias') return `🍽️ Diária: ${it.data}`;
+        if (col === 'jornada') return `⏱️ Jornada: ${it.dt?.replace('T',' ')} - ${it.macro}`;
+        return `🗺️ Rota: ${it.origem} ➔ ${it.destino} (${it.km} km)`;
+    };
+    
+    document.querySelectorAll('.sel-acao-divergente').forEach(sel => {
+        const s = divergentes[Number(sel.getAttribute('data-idx'))];
+        if (!s) return;
+        if (sel.value === 'substituir') {
+            const pos = (db[s.tipo] || []).findIndex(x => String(x.id) === String(s.existenteId));
+            if (pos >= 0) {
+                const anteriorClone = JSON.parse(JSON.stringify(db[s.tipo][pos]));
+                registrarSnapshotEdicao(s.tipo, anteriorClone, s.item);
+                s.item.id = anteriorClone.id;
+                s.item.veiculo = anteriorClone.veiculo || 'PADRAO';
+                db[s.tipo][pos] = s.item;
+                qtdSubstituidos++;
+                logItens.push({ acao: 'SUBSTITUÍDO', col: s.tipo, id: s.item.id, desc: descreverItem(s.tipo, s.item), anterior: anteriorClone });
+            }
+        } else if (sel.value === 'novo') {
+            novos[s.tipo].push(s.item);
+        } else {
+            qtdIgnoradosDiv++;
+        }
     });
-
+    
+    const registrarNovos = (col, lista) => {
+        lista.forEach(it => {
+            logItens.push({ acao: 'INSERIDO', col, id: it.id, desc: descreverItem(col, it) });
+        });
+    };
+    
+    registrarNovos('viagens', novos.viagens);
+    registrarNovos('abastecimentos', novos.abastecimentos);
+    registrarNovos('documentos', novos.documentos);
+    registrarNovos('diarias', novos.diarias);
+    registrarNovos('rotogramas', novos.rotogramas);
+    registrarNovos('jornada', novos.jornada);
+    
     db.viagens.push(...novos.viagens);
     db.abastecimentos.push(...novos.abastecimentos);
     db.documentos.push(...novos.documentos);
     db.diarias.push(...novos.diarias);
+    db.rotogramas.push(...novos.rotogramas);
     if (novos.jornada.length > 0) {
         if (!db.jornada) db.jornada = { tipos: [...MACROS_PADRAO], eventos: [] };
         db.jornada.eventos.push(...novos.jornada);
     }
-
-    const totalAdicionados = novos.viagens.length + novos.abastecimentos.length + novos.documentos.length + novos.diarias.length + novos.jornada.length + novos.rotasCount;
-    const totalIgnorados = suspeitos.length - document.querySelectorAll('.chk-dup-import:checked').length;
-
+    
+    const totalAdicionados = logItens.filter(x => x.acao === 'INSERIDO').length;
     document.getElementById('modal-duplicados').style.display = 'none';
     filaImportacaoPendente = null;
-
-    if (totalAdicionados > 0) {
-        db.veiculoAtivo = 'PADRAO';
+    
+    if (logItens.length > 0) {
+        if (!db.historicoImportacoes) db.historicoImportacoes = [];
+        db.historicoImportacoes.push({
+            idLote: Date.now(),
+            dataHora: new Date().toLocaleString('pt-BR'),
+            inseridos: totalAdicionados,
+            substituidos: qtdSubstituidos,
+            ignorados: ignoradosIdenticos + qtdIgnoradosDiv,
+            itens: logItens
+        });
+        if (db.historicoImportacoes.length > 20) db.historicoImportacoes.shift();
+        if (totalAdicionados > 0) db.veiculoAtivo = 'PADRAO';
         salvarDB();
+        abrirHistoricoImportacoes(true);
     } else {
         renderizarTudo();
+        alert(`ℹ️ Nenhum dado novo foi alterado (${ignoradosIdenticos + qtdIgnoradosDiv} registro(s) idêntico(s) ignorado(s)).`);
     }
+}
+function abrirHistoricoImportacoes(recemImportado = false) {
+    const box = document.getElementById('lista-hist-import');
+    const lista = (db.historicoImportacoes || []).slice().reverse();
 
-    alert(`✅ Importação finalizada!\n• ${totalAdicionados} registro(s) novo(s) adicionado(s).\n• ${totalIgnorados} duplicado(s) ignorado(s).`);
+    if (lista.length === 0) {
+        box.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">Nenhuma importação registrada ainda.</p>';
+    } else {
+        box.innerHTML = lista.map((lote, idx) => {
+            const destaque = (recemImportado && idx === 0) ? 'border:2px solid #16a34a; background:#f0fdf4;' : 'border:1px solid #cbd5e1; background:#f8fafc;';
+            const tagNovo = (recemImportado && idx === 0) ? `<span class="badge badge-success">✅ Recém-importado</span>` : '';
+            const linhasItens = lote.itens.map(it => {
+                const badge = it.acao === 'INSERIDO'
+                    ? `<span style="color:#15803d; font-weight:700;">[NOVO]</span>`
+                    : `<span style="color:#b45309; font-weight:700;">[ATUALIZADO]</span>`;
+                return `<div style="padding:3px 0; border-bottom:1px dashed #e2e8f0;">${badge} ${it.desc}</div>`;
+            }).join('');
+
+            return `<div style="${destaque} border-radius:8px; padding:10px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:6px;">
+                    <span style="font-size:0.82rem; color:#334155;"><b>📅 ${lote.dataHora}</b> ${tagNovo}</span>
+                    <button type="button" class="btn-danger btn-sm" onclick="desfazerImportacao(${lote.idLote})">↩️ Desfazer Importação</button>
+                </div>
+                <div style="font-size:0.8rem; color:#475569; margin-bottom:6px;">
+                    Inseridos: <b>${lote.inseridos}</b> | Substituídos: <b>${lote.substituidos}</b> | Ignorados: <b>${lote.ignorados}</b>
+                </div>
+                <details ${idx === 0 ? 'open' : ''} style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:6px 8px; font-size:0.8rem;">
+                    <summary style="cursor:pointer; font-weight:600; color:#1e3a8a;">Ver lista de registros (${lote.itens.length})</summary>
+                    <div style="margin-top:6px; max-height:180px; overflow-y:auto;">${linhasItens}</div>
+                </details>
+            </div>`;
+        }).join('');
+    }
+    document.getElementById('modal-hist-import').style.display = 'flex';
+}
+function desfazerImportacao(idLote) {
+    const idxLote = (db.historicoImportacoes || []).findIndex(l => l.idLote === idLote);
+    if (idxLote < 0) return;
+    const lote = db.historicoImportacoes[idxLote];
+
+    if (!confirm(`⚠️ Desfazer a importação de ${lote.dataHora}?\n\n• ${lote.inseridos} registro(s) inserido(s) serão removidos.\n• ${lote.substituidos} registro(s) substituído(s) voltarão ao valor anterior.`)) return;
+
+    lote.itens.forEach(it => {
+        const listaAlvo = it.col === 'jornada' ? db.jornada?.eventos : db[it.col];
+        if (!listaAlvo) return;
+
+        if (it.acao === 'INSERIDO') {
+            const pos = listaAlvo.findIndex(x => String(x.id) === String(it.id));
+            if (pos >= 0) listaAlvo.splice(pos, 1);
+        } else if (it.acao === 'SUBSTITUÍDO' && it.anterior) {
+            const pos = listaAlvo.findIndex(x => String(x.id) === String(it.id));
+            if (pos >= 0) listaAlvo[pos] = it.anterior;
+            else listaAlvo.push(it.anterior);
+        }
+    });
+
+    db.historicoImportacoes.splice(idxLote, 1);
+    salvarDB();
+    abrirHistoricoImportacoes(false);
+    alert('✅ Importação desfeita com sucesso!');
 }
 
 function cancelarImportacaoDuplicados() {
@@ -2247,7 +2553,6 @@ function cancelarImportacaoDuplicados() {
     renderizarTudo();
     alert('Importação cancelada. Nenhum registro foi alterado.');
 }
-
 
 const hojeStr = new Date().toISOString().slice(0,10);
 ['a-data','m-data','d-data'].forEach(id => { const el = document.getElementById(id); if (el) el.value = hojeStr; });
@@ -2527,7 +2832,7 @@ document.addEventListener('focusin', (e) => {
             const badges = { trabalho: 'badge-success">Direção 100%', espera: 'badge-warning">Espera 30%', descanso: 'badge-danger">Descanso' };
             tbody.innerHTML = [...res.ordenados].reverse().filter(e => (!ini || e.dt.slice(0, 10) >= ini) && (!fim || e.dt.slice(0, 10) <= fim)).map(e => {
                 const cat = res.mapaTipos[e.macro.toLowerCase()] || 'descanso';
-                const dtFmt = e.dt.replace('T', ' ').split('-').reverse().join('/');
+                const dtFmt = formatarDataHoraBR(e.dt);
                 return `<tr>
                     <td>${dtFmt}${e.feriado ? ' 🔴' : ''}</td>
                     <td><strong>${e.macro}</strong>${e.obs ? '<br><small>' + e.obs + '</small>' : ''}</td>
@@ -2737,11 +3042,6 @@ function irParaAtualizarDocumento(id) {
     if (btnAbaDocs) abrirAba('documentos', btnAbaDocs);
     editarDocumento(id);
 }
-function alternarTodosDuplicados() {
-    const chks = Array.from(document.querySelectorAll('.chk-dup-import'));
-    const marcar = chks.some(c => !c.checked);
-    chks.forEach(c => c.checked = marcar);
-}
 
 </script>
 
@@ -2879,27 +3179,31 @@ function alternarTodosDuplicados() {
         <button type="button" class="btn-light btn-big" style="border:1px solid #cbd5e1;" onclick="document.getElementById('modal-alerta-docs').style.display='none'">Fechar (Ainda não tenho o novo)</button>
     </div>
 </div>
-<!-- Modal de Conferência de Duplicados na Importação -->
+<!-- Modal de Conferência de Divergências na Importação -->
 <div id="modal-duplicados" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:12px;">
-    <div class="card" style="width:100%; max-width:520px; max-height:88vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
-        <!-- Topo Fixo -->
+    <div class="card" style="width:100%; max-width:560px; max-height:88vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
         <div style="flex-shrink:0; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
-            <h2 style="margin:0 0 6px 0; color:#b45309; border:none; padding:0;">⚠️ Registros Duplicados Encontrados</h2>
-            <p id="dup-resumo" style="font-size:0.84rem; color:#334155; margin:0 0 8px 0;"></p>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; padding:6px 8px; border-radius:6px; border:1px solid #cbd5e1;">
-                <span style="font-size:0.78rem; color:#475569;">Deixe desmarcado para ignorar repetidos:</span>
-                <button type="button" class="btn-light btn-sm" style="border:1px solid #94a3b8; white-space:nowrap;" onclick="alternarTodosDuplicados()">☑️ Marcar / Desmarcar Todos</button>
-            </div>
+            <h2 style="margin:0 0 6px 0; color:#b45309; border:none; padding:0;">⚠️ Registros com Diferenças Encontrados</h2>
+            <p id="dup-resumo" style="font-size:0.84rem; color:#334155; margin:0;"></p>
         </div>
 
-        <!-- Lista com Rolagem Interna -->
         <div id="lista-duplicados-import" style="flex:1; overflow-y:auto; padding:10px 2px; min-height:120px;"></div>
 
-        <!-- Rodapé Sempre Visível -->
         <div style="flex-shrink:0; border-top:1px solid #e2e8f0; padding-top:10px; display:flex; gap:8px; background:#fff;">
-            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="confirmarImportacaoFiltrada()">✅ Concluir Importação</button>
-            <button type="button" class="btn-danger" onclick="cancelarImportacaoDuplicados()">Cancelar</button>
+            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="confirmarImportacaoFiltrada()">✅ Aplicar Decisões e Concluir</button>
+            <button type="button" class="btn-danger" onclick="cancelarImportacaoDuplicados()">Cancelar Tudo</button>
         </div>
+    </div>
+</div>
+<!-- Modal Histórico de Importações -->
+<div id="modal-hist-import" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:12px;">
+    <div class="card" style="width:100%; max-width:580px; max-height:88vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+            <h2 style="margin:0; border:none; padding:0; color:#1e3a8a;">📥 Histórico de Importações</h2>
+            <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-hist-import').style.display='none'">Fechar X</button>
+        </div>
+        <p style="font-size:0.82rem; color:#475569; margin:8px 0;">Veja o que foi inserido ou atualizado em cada planilha importada. Se precisar, você pode desfazer uma importação.</p>
+        <div id="lista-hist-import" style="flex:1; overflow-y:auto; padding:4px 2px;"></div>
     </div>
 </div>
 
