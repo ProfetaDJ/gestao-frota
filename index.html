@@ -1553,7 +1553,10 @@ const bonus = temMovimento ? ((violacoes === 0 ? regraGeral.bonusViolacoes : 0) 
         ? viagensComViol.map(v => `<tr><td>${v.dataSaida.slice(0,10)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
         : `<tr><td colspan="5" style="text-align:center; color:#15803d; padding:12px;">✅ Nenhuma violação registrada neste período!</td></tr>`;
     document.getElementById('qtd-a-periodo').innerText = listaAbastValidos.length;
-    document.querySelector('#tabela-comissao-abast tbody').innerHTML = listaAbastValidos.map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
+    document.querySelector('#tabela-comissao-abast tbody').innerHTML = [...listaAbastValidos]
+        .sort((a, b) => b.data.localeCompare(a.data) || (b.km - a.km))
+        .map(a => `<tr><td>${a.data}</td><td>${a.posto}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`)
+        .join('');
 }
 function renderizarTudo() {
     limparLixeiraExpirada();
