@@ -2923,37 +2923,50 @@ async function enviarFaleConosco() {
     const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
     if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
 
-    const userEmail = usuarioAtual?.email || 'Não identificado';
-    const textoCompleto = `Para: ${EMAIL_SUPORTE}\nAssunto: Suporte App Gestão de Frota\nUsuário: ${userEmail}\n\nDescrição:\n${desc}`;
-
-    // 1. No celular (Chrome / App instalado): abre o menu nativo com Gmail, Outlook, Yahoo, etc. e imagens anexadas
-    if (navigator.share) {
-        try {
-            const dadosShare = {
-                title: 'Suporte App Gestão de Frota',
-                text: textoCompleto
-            };
-            if (arquivos.length > 0 && navigator.canShare && navigator.canShare({ files: arquivos })) {
-                dadosShare.files = arquivos;
-            }
-            await navigator.share(dadosShare);
-            document.getElementById('modal-fale-conosco').style.display = 'none';
-            return;
-        } catch (err) {
-            if (err.name === 'AbortError') return;
-        }
+    if (!navigator.onLine) {
+        alert('📴 Conecte-se à internet para enviar a mensagem ao suporte.');
+        return;
     }
 
-    // 2. Copia o texto para a área de transferência (garantia caso use webmail no navegador)
-    try { await navigator.clipboard.writeText(textoCompleto); } catch (e) {}
+    const btnEnviar = document.querySelector('#modal-fale-conosco .btn-primary');
+    const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
+    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
 
-    document.getElementById('modal-fale-conosco').style.display = 'none';
-    const assunto = encodeURIComponent('Suporte App Gestão de Frota');
-    const corpo = encodeURIComponent(`Usuário: ${userEmail}\n\nDescrição:\n${desc}`);
+    try {
+        const userEmail = usuarioAtual?.email || 'Não identificado';
+        const formData = new FormData();
+        formData.append('_subject', 'Suporte App Gestão de Frota');
+        formData.append('_captcha', 'false');
+        formData.append('Usuario', userEmail);
+        formData.append('Data_Hora', new Date().toLocaleString('pt-BR'));
+        formData.append('Descricao', desc);
 
-    // Abre o cliente de e-mail padrão do sistema (Outlook, Gmail, Yahoo, Mail, etc.)
-    window.location.href = `mailto:${EMAIL_SUPORTE}?subject=${assunto}&body=${corpo}`;
+        // Anexa cada imagem selecionada no campo de upload
+        arquivos.forEach((arq, idx) => {
+            formData.append(`attachment_${idx + 1}`, arq, arq.name);
+        });
+
+        const resp = await fetch(`https://formsubmit.co{EMAIL_SUPORTE}`, {
+            method: 'POST',
+            body: formData,
+            headers: { 'Accept': 'application/json' }
+        });
+
+        if (resp.ok) {
+            document.getElementById('modal-fale-conosco').style.display = 'none';
+            document.getElementById('fc-descricao').value = '';
+            document.getElementById('fc-imagens').value = '';
+            alert('✅ Mensagem e imagens enviadas com sucesso para o suporte!');
+        } else {
+            throw new Error('Falha no envio');
+        }
+    } catch (err) {
+        alert('❌ Não foi possível enviar agora. Verifique sua conexão e tente novamente.');
+    } finally {
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
+    }
 }
+
 
 function verificarParametrosIniciais() {
     if (!usuarioAtual) return;
