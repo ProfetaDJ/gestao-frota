@@ -606,9 +606,15 @@ async function iniciarSessao() {
     document.getElementById('tela-login').style.display = 'flex';
 
     if (btnBio) {
-        btnBio.style.display = temCredencialBio ? 'flex' : 'none';
+        if (temCredencialBio) {
+            btnBio.style.display = 'flex';
+            btnBio.innerText = `👆 Entrar com Biometria (${bioEmail})`;
+        } else {
+            btnBio.style.display = 'none';
+        }
     }
 }
+
 async function gerenciarBiometriaMenu() {
     if (!(await suportaBiometriaAparelho())) {
         alert('❌ Este aparelho ou navegador não possui suporte para leitura biométrica.');
@@ -1802,7 +1808,7 @@ const bonus = temMovimento ? (valorBonusViol + valorBonusCerca) : 0;
     document.getElementById('qtd-v-periodo').innerText = viagensCarregadas.length;
         document.querySelector('#tabela-comissao-viagens tbody').innerHTML = viagensCarregadas.map(v => `<tr><td>${formatarDataBR(v.dataSaida)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${formatarMilhar(Math.max(0,v.kmChegada-v.kmSaida))}</td><td>${formatarMilhar(v.kmRotograma)}</td><td>${v.frete.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td><td>${v.imposto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`).join('');
     const viagensComViol = viagensF.filter(v => (v.violacoes || 0) > 0 || (v.cerca || 0) > 0);
-    document.getElementById('qtd-viol-periodo').innerText = `${violacoes + cerca} (${viagensComViol.length} viagem(ns))`;
+    document.getElementById('qtd-viol-periodo').innerText = `${violacoes + cerca} — ${viagensComViol.length} viagem(ns)`;
     document.querySelector('#tabela-comissao-violacoes tbody').innerHTML = viagensComViol.length > 0
         ? viagensComViol.map(v => `<tr><td>${formatarDataBR(v.dataSaida)}</td><td>${v.origem} ➔ ${v.destino}</td><td>${v.ctrc}</td><td><b>${v.violacoes || 0}</b></td><td><b>${v.cerca || 0}</b></td></tr>`).join('')
         : `<tr><td colspan="5" style="text-align:center; color:#15803d; padding:12px;">✅ Nenhuma violação registrada neste período!</td></tr>`;
