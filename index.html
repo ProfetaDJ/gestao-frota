@@ -2918,9 +2918,33 @@ function abrirModalFaleConosco() {
     document.getElementById('modal-fale-conosco').style.display = 'flex';
 }
 
-function enviarFaleConosco() {
+async function comprimirImagemSuporte(arquivo) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(arquivo);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxLado = 1280;
+            let w = img.width, h = img.height;
+            if (w > maxLado || h > maxLado) {
+                if (w > h) { h = Math.round(h * maxLado / w); w = maxLado; }
+                else { w = Math.round(w * maxLado / h); h = maxLado; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+                resolve(blob ? new File([blob], arquivo.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }) : arquivo);
+            }, 'image/jpeg', 0.72);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(arquivo); };
+        img.src = url;
+    });
+}
+
+async function enviarFaleConosco() {
     const desc = document.getElementById('fc-descricao').value.trim();
-    const inputImagens = document.getElementById('fc-imagens');
+    const arquivosOrig = Array.from(document.getElementById('fc-imagens').files || []);
     if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
 
     if (!navigator.onLine) {
@@ -2930,61 +2954,76 @@ function enviarFaleConosco() {
 
     const btnEnviar = document.querySelector('#modal-fale-conosco .btn-primary');
     const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
-    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
+    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Otimizando e enviando...'; }
 
-    // Cria um iframe invisível para receber a resposta sem sair do app
-    let iframe = document.getElementById('iframe-suporte-oculto');
-    if (!iframe) {
-        iframe = document.createElement('iframe');
-        iframe.id = 'iframe-suporte-oculto';
-        iframe.name = 'iframe-suporte-oculto';
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
-    }
+    try {
+        // Comprime as imagens para caberem facilmente no limite de 5MB
+        const arquivosLeves = await Promise.all(arquivosOrig.map(arq => comprimirImagemSuporte(arq)));
 
-    // Cria um formulário real com enctype multipart/form-data
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = 'https://formsubmit.co' + EMAIL_SUPORTE;
-    form.enctype = 'multipart/form-data';
-    form.target = 'iframe-suporte-oculto';
-    form.style.display = 'none';
+        const dt = new DataTransfer();
+        arquivosLeves.forEach(f => dt.items.add(f));
 
-    const campos = {
-        _subject: 'Suporte App Gestão de Frota',
-        _captcha: 'false',
-        Usuario: usuarioAtual?.email || 'Não identificado',
-        Data_Hora: new Date().toLocaleString('pt-BR'),
-        Descricao: desc
-    };
+        let iframe = document.getElementById('iframe-suporte-oculto');
+        if (!iframe) {
+            iframe = document.createElement('iframe');
+            iframe.id = 'iframe-suporte-oculto';
+            iframe.name = 'iframe-suporte-oculto';
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+        }
 
-    Object.entries(campos).forEach(([nome, valor]) => {
-        const inp = document.createElement('input');
-        inp.type = 'hidden';
-        inp.name = nome;
-        inp.value = valor;
-        form.appendChild(inp);
-    });
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = 'https://formsubmit.co' + '/' + EMAIL_SUPORTE;
+        form.enctype = 'multipart/form-data';
+        form.target = 'iframe-suporte-oculto';
+        form.style.display = 'none';
 
-    // Move o input de imagens com o atributo name="attachment" (obrigatório pelo FormSubmit)
-    const paiOriginal = inputImagens.parentNode;
-    inputImagens.name = 'attachment';
-    form.appendChild(inputImagens);
+        const campos = {
+            _subject: 'Suporte App Gestão de Frota',
+            _captcha: 'false',
+            Usuario: usuarioAtual?.email || 'Não identificado',
+            Data_Hora: new Date().toLocaleString('pt-BR'),
+            Descricao: desc
+        };
 
-    document.body.appendChild(form);
-    form.submit();
+        Object.entries(campos).forEach(([nome, valor]) => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = nome;
+            inp.value = valor;
+            form.appendChild(inp);
+        });
 
-    setTimeout(() => {
-        // Devolve o input de imagens ao modal e limpa os campos
-        paiOriginal.appendChild(inputImagens);
+        const inpFile = document.createElement('input');
+        inpFile.type = 'file';
+        inpFile.name = 'attachment';
+        inpFile.multiple = true;
+        inpFile.files = dt.files;
+        form.appendChild(inpFile);
+
+        document.body.appendChild(form);
+
+        await new Promise((resolve) => {
+            let finalizado = false;
+            const concluir = () => { if (!finalizado) { finalizado = true; resolve(); } };
+            iframe.onload = concluir;
+            setTimeout(concluir, 8000); // Aguarda o envio real ou até 8s
+            form.submit();
+        });
+
         form.remove();
         document.getElementById('modal-fale-conosco').style.display = 'none';
         document.getElementById('fc-descricao').value = '';
-        inputImagens.value = '';
-        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
+        document.getElementById('fc-imagens').value = '';
         alert('✅ Mensagem e imagens enviadas com sucesso para o suporte!');
-    }, 2000);
+    } catch (err) {
+        alert('❌ Erro ao enviar. Tente anexar menos imagens ou verifique sua conexão.');
+    } finally {
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
+    }
 }
+
 
 
 function verificarParametrosIniciais() {
