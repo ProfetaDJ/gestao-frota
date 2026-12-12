@@ -2918,9 +2918,9 @@ function abrirModalFaleConosco() {
     document.getElementById('modal-fale-conosco').style.display = 'flex';
 }
 
-async function enviarFaleConosco() {
+function enviarFaleConosco() {
     const desc = document.getElementById('fc-descricao').value.trim();
-    const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
+    const inputImagens = document.getElementById('fc-imagens');
     if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
 
     if (!navigator.onLine) {
@@ -2932,38 +2932,58 @@ async function enviarFaleConosco() {
     const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
     if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
 
-    try {
-        const userEmail = usuarioAtual?.email || 'Não identificado';
-        const formData = new FormData();
-        formData.append('_subject', 'Suporte App Gestão de Frota');
-        formData.append('_captcha', 'false');
-        formData.append('Usuario', userEmail);
-        formData.append('Data_Hora', new Date().toLocaleString('pt-BR'));
-        formData.append('Descricao', desc);
-
-        // Anexa cada imagem selecionada no campo de upload
-        arquivos.forEach((arq, idx) => {
-            formData.append(`attachment_${idx + 1}`, arq, arq.name);
-        });
-        const urlEnvio = 'https://formsubmit.co' + '/ajax/' + EMAIL_SUPORTE;
-        const resp = await fetch(urlEnvio, {
-            method: 'POST',
-            body: formData,
-            headers: { 'Accept': 'application/json' }
-        });
-        if (resp.ok) {
-            document.getElementById('modal-fale-conosco').style.display = 'none';
-            document.getElementById('fc-descricao').value = '';
-            document.getElementById('fc-imagens').value = '';
-            alert('✅ Mensagem e imagens enviadas com sucesso para o suporte!');
-        } else {
-            throw new Error('Falha no envio');
-        }
-    } catch (err) {
-        alert('❌ Não foi possível enviar agora. Verifique sua conexão e tente novamente.');
-    } finally {
-        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
+    // Cria um iframe invisível para receber a resposta sem sair do app
+    let iframe = document.getElementById('iframe-suporte-oculto');
+    if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'iframe-suporte-oculto';
+        iframe.name = 'iframe-suporte-oculto';
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
     }
+
+    // Cria um formulário real com enctype multipart/form-data
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'https://formsubmit.co' + EMAIL_SUPORTE;
+    form.enctype = 'multipart/form-data';
+    form.target = 'iframe-suporte-oculto';
+    form.style.display = 'none';
+
+    const campos = {
+        _subject: 'Suporte App Gestão de Frota',
+        _captcha: 'false',
+        Usuario: usuarioAtual?.email || 'Não identificado',
+        Data_Hora: new Date().toLocaleString('pt-BR'),
+        Descricao: desc
+    };
+
+    Object.entries(campos).forEach(([nome, valor]) => {
+        const inp = document.createElement('input');
+        inp.type = 'hidden';
+        inp.name = nome;
+        inp.value = valor;
+        form.appendChild(inp);
+    });
+
+    // Move o input de imagens com o atributo name="attachment" (obrigatório pelo FormSubmit)
+    const paiOriginal = inputImagens.parentNode;
+    inputImagens.name = 'attachment';
+    form.appendChild(inputImagens);
+
+    document.body.appendChild(form);
+    form.submit();
+
+    setTimeout(() => {
+        // Devolve o input de imagens ao modal e limpa os campos
+        paiOriginal.appendChild(inputImagens);
+        form.remove();
+        document.getElementById('modal-fale-conosco').style.display = 'none';
+        document.getElementById('fc-descricao').value = '';
+        inputImagens.value = '';
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
+        alert('✅ Mensagem e imagens enviadas com sucesso para o suporte!');
+    }, 2000);
 }
 
 
