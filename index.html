@@ -2944,7 +2944,7 @@ async function comprimirImagemSuporte(arquivo) {
 
 async function enviarFaleConosco() {
     const desc = document.getElementById('fc-descricao').value.trim();
-    const arquivosOrig = Array.from(document.getElementById('fc-imagens').files || []);
+    const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
     if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
 
     if (!navigator.onLine) {
@@ -2954,77 +2954,56 @@ async function enviarFaleConosco() {
 
     const btnEnviar = document.querySelector('#modal-fale-conosco .btn-primary');
     const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
-    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Otimizando e enviando...'; }
+    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
 
     try {
-        // Comprime as imagens para caberem facilmente no limite de 5MB
-        const arquivosLeves = await Promise.all(arquivosOrig.map(arq => comprimirImagemSuporte(arq)));
+        const userEmail = usuarioAtual?.email || 'Não identificado';
+        const linksImagens = [];
 
-        const dt = new DataTransfer();
-        arquivosLeves.forEach(f => dt.items.add(f));
-
-        let iframe = document.getElementById('iframe-suporte-oculto');
-        if (!iframe) {
-            iframe = document.createElement('iframe');
-            iframe.id = 'iframe-suporte-oculto';
-            iframe.name = 'iframe-suporte-oculto';
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
+        if (sb && arquivos.length > 0) {
+            for (let i = 0; i < arquivos.length; i++) {
+                const arqLeve = await comprimirImagemSuporte(arquivos[i]);
+                const caminho = `${Date.now()}_${i + 1}.jpg`;
+                const { error: upErr } = await sb.storage.from('suporte-prints').upload(caminho, arqLeve);
+                if (!upErr) {
+                    const { data: pub } = sb.storage.from('suporte-prints').getPublicUrl(caminho);
+                    if (pub?.publicUrl) linksImagens.push(pub.publicUrl);
+                }
+            }
         }
 
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = 'https://formsubmit.co' + '/' + EMAIL_SUPORTE;
-        form.enctype = 'multipart/form-data';
-        form.target = 'iframe-suporte-oculto';
-        form.style.display = 'none';
+        const formData = new FormData();
+        formData.append('_subject', 'Suporte App Gestão de Frota');
+        formData.append('_captcha', 'false');
+        formData.append('Usuario', userEmail);
+        formData.append('Data_Hora', new Date().toLocaleString('pt-BR'));
+        formData.append('Descricao', desc);
 
-        const campos = {
-            _subject: 'Suporte App Gestão de Frota',
-            _captcha: 'false',
-            Usuario: usuarioAtual?.email || 'Não identificado',
-            Data_Hora: new Date().toLocaleString('pt-BR'),
-            Descricao: desc
-        };
-
-        Object.entries(campos).forEach(([nome, valor]) => {
-            const inp = document.createElement('input');
-            inp.type = 'hidden';
-            inp.name = nome;
-            inp.value = valor;
-            form.appendChild(inp);
+        linksImagens.forEach((link, idx) => {
+            formData.append(`Print_${idx + 1}`, link);
         });
 
-        const inpFile = document.createElement('input');
-        inpFile.type = 'file';
-        inpFile.name = 'attachment';
-        inpFile.multiple = true;
-        inpFile.files = dt.files;
-        form.appendChild(inpFile);
-
-        document.body.appendChild(form);
-
-        await new Promise((resolve) => {
-            let finalizado = false;
-            const concluir = () => { if (!finalizado) { finalizado = true; resolve(); } };
-            iframe.onload = concluir;
-            setTimeout(concluir, 8000); // Aguarda o envio real ou até 8s
-            form.submit();
+        const urlEnvio = 'https://formsubmit.co' + '/ajax/' + EMAIL_SUPORTE;
+        const resp = await fetch(urlEnvio, {
+            method: 'POST',
+            body: formData,
+            headers: { 'Accept': 'application/json' }
         });
 
-        form.remove();
-        document.getElementById('modal-fale-conosco').style.display = 'none';
-        document.getElementById('fc-descricao').value = '';
-        document.getElementById('fc-imagens').value = '';
-        alert('✅ Mensagem e imagens enviadas com sucesso para o suporte!');
+        if (resp.ok) {
+            document.getElementById('modal-fale-conosco').style.display = 'none';
+            document.getElementById('fc-descricao').value = '';
+            document.getElementById('fc-imagens').value = '';
+            alert('✅ Mensagem e prints enviados com sucesso para o suporte!');
+        } else {
+            throw new Error('Falha no envio');
+        }
     } catch (err) {
-        alert('❌ Erro ao enviar. Tente anexar menos imagens ou verifique sua conexão.');
+        alert('❌ Não foi possível enviar agora. Verifique sua conexão e tente novamente.');
     } finally {
         if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
     }
 }
-
-
 
 function verificarParametrosIniciais() {
     if (!usuarioAtual) return;
