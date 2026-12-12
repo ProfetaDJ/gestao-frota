@@ -2945,13 +2945,12 @@ async function enviarFaleConosco() {
         arquivos.forEach((arq, idx) => {
             formData.append(`attachment_${idx + 1}`, arq, arq.name);
         });
-
-        const resp = await fetch(`https://formsubmit.co{EMAIL_SUPORTE}`, {
+        const urlEnvio = 'https://formsubmit.co' + '/ajax/' + EMAIL_SUPORTE;
+        const resp = await fetch(urlEnvio, {
             method: 'POST',
             body: formData,
             headers: { 'Accept': 'application/json' }
         });
-
         if (resp.ok) {
             document.getElementById('modal-fale-conosco').style.display = 'none';
             document.getElementById('fc-descricao').value = '';
