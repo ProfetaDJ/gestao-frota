@@ -596,20 +596,17 @@ async function iniciarSessao() {
     const st = document.getElementById('login-status');
     if (st) st.innerText = '';
     if (!sb) { document.getElementById('tela-login').style.display = 'none'; return; }
-    
+
     const bioEmail = localStorage.getItem('frotaBioEmail') || '';
-    const bioAtiva = localStorage.getItem('frotaBioAtiva') === 'true' && !!localStorage.getItem('frotaBioCredId');
+    const temCredencialBio = !!localStorage.getItem('frotaBioCredId') && !!localStorage.getItem('frotaUsuarioSalvo');
     const btnBio = document.getElementById('btn-login-biometria');
-    
-    document.getElementById('login-email').value = bioAtiva ? bioEmail : '';
+
+    document.getElementById('login-email').value = temCredencialBio ? bioEmail : '';
     document.getElementById('login-senha').value = '';
     document.getElementById('tela-login').style.display = 'flex';
-    
-    if (bioAtiva && btnBio) {
-        btnBio.style.display = 'flex';
-        setTimeout(() => entrarComBiometria(), 350);
-    } else if (btnBio) {
-        btnBio.style.display = 'none';
+
+    if (btnBio) {
+        btnBio.style.display = temCredencialBio ? 'flex' : 'none';
     }
 }
 async function gerenciarBiometriaMenu() {
@@ -766,14 +763,12 @@ async function sairDaConta() {
     if (!confirm('Bloquear e sair da conta neste aparelho?\n(Seus dados continuam salvos e você pode entrar novamente mesmo offline usando sua senha)')) return;
     
     usuarioAtual = null;
-        localStorage.setItem('frotaBioAtiva', 'false');
-    const btnBio = document.getElementById('btn-login-biometria');
-    if (btnBio) btnBio.style.display = 'none';
     modoAdminAtivo = false;
     document.getElementById('login-senha').value = '';
     alertaDocsExibidoNestaSessao = false;
-    document.getElementById('tela-login').style.display = 'flex';
+    iniciarSessao();
 }
+
 async function recuperarSenhaMotorista() {
     const email = document.getElementById('login-email').value.trim();
     const st = document.getElementById('login-status');
