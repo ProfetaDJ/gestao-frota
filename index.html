@@ -198,6 +198,7 @@
                 </button>
                 <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalBackups();">Backups Automáticos (15d)</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">Biometria do Aparelho</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
@@ -1070,9 +1071,74 @@ async function salvarNaNuvem(forcarVazio = false) {
 
 function salvarDB() {
     localStorage.setItem('frotaAppDB', JSON.stringify(db));
+    registrarBackupDiarioLocal();
     renderizarTudo();
     salvarNaNuvem();
 }
+function registrarBackupDiarioLocal() {
+    if (!usuarioAtual) return;
+    const temDados = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0;
+    if (!temDados) return;
+
+    const chave = `frotaBackupsDiarios_${usuarioAtual.id}`;
+    let lista = [];
+    try { lista = JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { lista = []; }
+
+    const hoje = new Date().toISOString().slice(0, 10);
+    const snapshot = {
+        data: hoje,
+        hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        resumo: `${db.viagens?.length || 0} viagens | ${db.abastecimentos?.length || 0} abast. | ${db.rotogramas?.length || 0} rotas`,
+        dados: JSON.stringify(db)
+    };
+
+    const idx = lista.findIndex(b => b.data === hoje);
+    if (idx >= 0) lista[idx] = snapshot;
+    else lista.push(snapshot);
+
+    lista.sort((a, b) => a.data.localeCompare(b.data));
+    if (lista.length > 15) lista = lista.slice(lista.length - 15);
+
+    try { localStorage.setItem(chave, JSON.stringify(lista)); } catch (e) {}
+}
+
+function abrirModalBackups() {
+    const box = document.getElementById('lista-backups-auto');
+    const chave = usuarioAtual ? `frotaBackupsDiarios_${usuarioAtual.id}` : '';
+    const lista = chave ? JSON.parse(localStorage.getItem(chave) || '[]').slice().reverse() : [];
+
+    if (lista.length === 0) {
+        box.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">Nenhum backup diário registrado ainda.</p>';
+    } else {
+        box.innerHTML = lista.map((b, idx) => `
+            <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                    <div style="font-weight:700; color:#1e293b;">📅 ${formatarDataBR(b.data)} <small style="color:#64748b;">(às ${b.hora})</small></div>
+                    <div style="font-size:0.82rem; color:#475569; margin-top:2px;">${b.resumo}</div>
+                </div>
+                <button type="button" class="btn-warning btn-sm" onclick="restaurarBackupDiario('${b.data}')">♻️ Restaurar</button>
+            </div>
+        `).join('');
+    }
+    document.getElementById('modal-backups').style.display = 'flex';
+}
+
+function restaurarBackupDiario(dataAlvo) {
+    const chave = usuarioAtual ? `frotaBackupsDiarios_${usuarioAtual.id}` : '';
+    const lista = chave ? JSON.parse(localStorage.getItem(chave) || '[]') : [];
+    const alvo = lista.find(b => b.data === dataAlvo);
+    if (!alvo) return;
+
+    if (!confirm(`⚠️ Restaurar todos os dados do dia ${formatarDataBR(alvo.data)} (${alvo.resumo})?\n\nIsso substituirá os dados atuais do aplicativo e sincronizará com a nuvem.`)) return;
+
+    db = JSON.parse(alvo.dados);
+    localStorage.setItem('frotaAppDB', JSON.stringify(db));
+    renderizarTudo();
+    salvarNaNuvem();
+    document.getElementById('modal-backups').style.display = 'none';
+    alert(`✅ Dados restaurados para o estado de ${formatarDataBR(alvo.data)}!`);
+}
+
 let modoAdminAtivo = false;
 
 const SVG_OLHO_ABERTO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -1632,10 +1698,12 @@ function cancelarEdicaoAbast() {
 }
 function adicionarAbastecimento() {
     const editId = document.getElementById('a-edit-id').value;
+    const antigo = editId ? db.abastecimentos.find(x => String(x.id) === String(editId)) : null;
     const item = {
         id: editId ? Number(editId) : Date.now(),
         veiculo: (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS') ? db.veiculoAtivo : 'PADRAO',
         data: document.getElementById('a-data').value,
+        hora: antigo?.hora || new Date().toTimeString().slice(0, 5),
         posto: document.getElementById('a-posto').value.trim(),
         km: lerInteiro('a-km'),
         litros: lerDecimalBR('a-litros'),
@@ -2108,8 +2176,8 @@ function renderizarTudo() {
     document.getElementById('cfg-pbtc').value = db.config?.pbtc ? formatarMilhar(db.config.pbtc) : '';
     
     const viagensVisiveis = db.viagens.filter(v => vAtivo === 'TODOS' || (v.veiculo || 'PADRAO') === vAtivo);
-            document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice()
-        .sort((a, b) => String(b.dataSaida || '').localeCompare(String(a.dataSaida || '')) || (b.kmSaida - a.kmSaida))
+                document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice()
+        .sort((a, b) => String(b.dataSaida || '').localeCompare(String(a.dataSaida || '')) || (b.kmSaida - a.kmSaida) || (Number(b.id) - Number(a.id)))
         .slice(0, modoAdminAtivo ? undefined : 5)
         .map(v => {
             const kmHtml = v.kmChegada > 0 ? `${formatarMilhar(Math.max(0, v.kmChegada - v.kmSaida))} km` : `<span class="badge badge-warning">⏳ Em aberto</span>`;
@@ -2119,9 +2187,13 @@ function renderizarTudo() {
             const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button>` : '';
             return `<tr data-dt="${v.dataSaida.slice(0, 10)}"><td>${formatarDataHoraBR(v.dataSaida)}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button>${btnDel}</td></tr>`;
         }).join('');
-const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
-       document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice()
-        .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.km - a.km))
+    const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
+    document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice()
+        .sort((a, b) => {
+            const dtA = `${a.data || ''}T${a.hora || '00:00'}`;
+            const dtB = `${b.data || ''}T${b.hora || '00:00'}`;
+            return dtB.localeCompare(dtA) || (b.km - a.km) || (Number(b.id) - Number(a.id));
+        })
         .slice(0, modoAdminAtivo ? undefined : 5)
         .map(a => {
             const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button>` : '';
@@ -2131,7 +2203,7 @@ const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.vei
 if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
     let somaD = 0; const dIni = document.getElementById('d-filtro-ini')?.value || '', dFim = document.getElementById('d-filtro-fim')?.value || '';
     const diariasF = db.diarias.filter(d => (!dIni || d.data >= dIni) && (!dFim || d.data <= dFim));
-            const diariasOrdenadas = diariasF.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+            const diariasOrdenadas = diariasF.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (Number(b.id) - Number(a.id)));
     diariasOrdenadas.forEach(d => {
         const regD = obterRegraNaData(d.data);
         somaD += (d.almoco * regD.almoco) + (d.janta * regD.janta) + (d.pernoite * regD.pernoite);
@@ -2451,7 +2523,7 @@ async function encerrarContaDefinitivo() {
     }
 
     const emailUsuario = usuarioAtual.email || 'sua conta';
-    if (!confirm(`⚠️ ENCERRAMENTO DEFINITIVO DE CONTA\n\nDeseja baixar uma cópia completa em Excel e apagar PERMANENTEMENTE a conta (${emailUsuario})?`)) return;
+    if (!confirm(`⚠️ ENCERRAMENTO DEFINITIVO DE CONTA\n\nPrimeiro vamos baixar sua cópia completa em Excel.\nDeseja continuar com o encerramento da conta (${emailUsuario})?`)) return;
 
     const { data: temSenha } = await sb.rpc('admin_tem_senha');
     if (!temSenha) {
@@ -2462,7 +2534,7 @@ async function encerrarContaDefinitivo() {
         }
         await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
     } else {
-        const senha = await pedirSenhaOculta('🔐 Confirmar Encerramento', 'Digite sua Senha de Administrador para apagar a conta:', true);
+        const senha = await pedirSenhaOculta('🔐 Confirmar Encerramento', 'Digite sua Senha de Administrador para continuar:', true);
         if (senha === null) return;
 
         const { data: valida } = await sb.rpc('admin_validar_senha', { p_senha: senha });
@@ -2472,8 +2544,15 @@ async function encerrarContaDefinitivo() {
         }
     }
 
+    // 1. Dispara o download do backup em Excel primeiro
     try { exportarBackupCompletoExcel(); } catch (e) {}
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 1200));
+
+    // 2. Só apaga a conta se o usuário confirmar explicitamente que o arquivo foi salvo
+    if (!confirm('📥 O download da planilha Excel de backup foi iniciado.\n\n⚠️ CONFIRMAÇÃO FINAL:\nTem certeza que o arquivo já foi salvo e deseja APAGAR PERMANENTEMENTE sua conta e todos os dados da nuvem agora?\n\n(Clique em CANCELAR se não quiser apagar a conta)')) {
+        alert('✅ Encerramento cancelado. Sua conta e seus dados continuam intactos!');
+        return;
+    }
 
     try {
         await sb.from('frota_backups').delete().eq('user_id', usuarioAtual.id);
@@ -2487,12 +2566,14 @@ async function encerrarContaDefinitivo() {
     localStorage.removeItem('frotaAppDB');
     localStorage.removeItem('frotaUsuarioSalvo');
     localStorage.removeItem('frotaHashLocal');
-    
+    localStorage.removeItem('frotaHashAdmin');
+    localStorage.removeItem('frotaBioCredId');
+    localStorage.removeItem('frotaBioEmail');
     localStorage.removeItem('frotaPendenteNuvem');
     Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
     usuarioAtual = null;
 
-    alert('✅ Planilha Excel baixada e conta excluída permanentemente.');
+    alert('✅ Conta e dados excluídos permanentemente.');
     setTimeout(() => location.reload(), 1000);
 }
 
@@ -3130,7 +3211,8 @@ document.addEventListener('focusin', (e) => {
         const tbody = document.querySelector('#tabela-jornada-eventos tbody');
         if (tbody) {
             const badges = { trabalho: 'badge-success">Direção 100%', espera: 'badge-warning">Espera 30%', descanso: 'badge-danger">Descanso' };
-                        tbody.innerHTML = [...res.ordenados].reverse()
+                                    tbody.innerHTML = [...res.ordenados]
+                .sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')) || (Number(b.id) - Number(a.id)))
                 .filter(e => (!ini || e.dt.slice(0, 10) >= ini) && (!fim || e.dt.slice(0, 10) <= fim))
                 .slice(0, modoAdminAtivo ? undefined : 5)
                 .map(e => {
@@ -3600,5 +3682,17 @@ function abrirModalTermos() {
         <button type="button" class="btn-primary btn-big" style="margin-top:8px;" onclick="document.getElementById('modal-termos').style.display='none'">✅ Li e Estou Ciente</button>
     </div>
 </div>
+<!-- Modal Backups Automáticos (15 dias) -->
+<div id="modal-backups" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:14px;">
+    <div class="card" style="width:100%; max-width:520px; max-height:85vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+            <h2 style="margin:0; border:none; padding:0; font-size:1.05rem;">💾 Backups Automáticos (15 Dias)</h2>
+            <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-backups').style.display='none'">Fechar X</button>
+        </div>
+        <p style="font-size:0.83rem; color:#475569; margin:8px 0;">O sistema salva automaticamente 1 cópia por dia neste aparelho e mantém os últimos <b>15 dias</b>.</p>
+        <div id="lista-backups-auto" style="flex:1; overflow-y:auto; padding:4px 2px;"></div>
+    </div>
+</div>
+
 </body>
 </html>

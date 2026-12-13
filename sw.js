@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frota-offline-v1.0.0.22';
+const CACHE_NAME = 'frota-offline-v1.0.0.23';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
