@@ -3297,57 +3297,78 @@ function editarTipoMacro(nome, tipo) {
         return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
     }
 
-        function calcularJornadaTrabalhista(eventos, tipos, ini, fim) {
-        const ordenados = [...eventos].sort((a, b) => a.dt.localeCompare(b.dt));
-        const mapaTipos = {};
-        tipos.forEach(t => mapaTipos[t.nome.toLowerCase()] = t.tipo);
+        function normalizarChaveMacro(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove acentos (Í -> I, ç -> c)
+        .replace(/[^a-zA-Z0-9]/g, '')    // Remove espaços, barras e símbolos
+        .toLowerCase();
+}
 
-        let dias = {};
-        let esperaMinTotal = 0;
-        let descansoMinTotal = 0;
-        const duracoes = {};
+function calcularJornadaTrabalhista(eventos, tipos, ini, fim) {
+    const ordenados = [...eventos].sort((a, b) => a.dt.localeCompare(b.dt));
+    const mapaTipos = {};
+    
+    // Mapeia as macros cadastradas ignorando acentos e espaços
+    tipos.forEach(t => {
+        mapaTipos[normalizarChaveMacro(t.nome)] = t.tipo;
+    });
 
-        for (let i = 0; i < ordenados.length; i++) {
-            const atual = ordenados[i];
-            const prox = ordenados[i + 1];
-            const dataDia = atual.dt.slice(0, 10);
-            if ((ini && dataDia < ini) || (fim && dataDia > fim)) continue;
+    // Garante fallback para nomes antigos caso o usuário tenha excluído o tipo
+    const detectarCategoria = (nomeMacro) => {
+        const chave = normalizarChaveMacro(nomeMacro);
+        if (mapaTipos[chave]) return mapaTipos[chave];
+        if (chave.includes('direcao') || chave.includes('trabalho') || chave.includes('viagem')) return 'trabalho';
+        if (chave.includes('espera') || chave.includes('aguardando') || chave.includes('carga')) return 'espera';
+        return 'descanso';
+    };
 
-            if (!prox) { duracoes[atual.id] = 'Em andamento'; continue; }
-            const ms = new Date(prox.dt) - new Date(atual.dt);
-            const mins = ms > 0 ? ms / 60000 : 0;
-            duracoes[atual.id] = formatarMinutos(mins);
+    let dias = {};
+    let esperaMinTotal = 0;
+    let descansoMinTotal = 0;
+    const duracoes = {};
 
-            const cat = mapaTipos[atual.macro.toLowerCase()] || 'descanso';
-            if (cat === 'trabalho') {
-                if (!dias[dataDia]) dias[dataDia] = { mins: 0, eh100: false };
-                dias[dataDia].mins += mins;
-                const dSemana = new Date(dataDia + 'T12:00:00').getDay();
-                if (dSemana === 0 || atual.feriado) dias[dataDia].eh100 = true;
-            } else if (cat === 'espera') {
-                esperaMinTotal += mins;
-            } else if (cat === 'descanso') {
-                const mLow = atual.macro.toLowerCase();
-                if (!mLow.includes('fim de jornada') && !mLow.includes('pernoite')) {
-                    descansoMinTotal += mins;
-                }
+    for (let i = 0; i < ordenados.length; i++) {
+        const atual = ordenados[i];
+        const prox = ordenados[i + 1];
+        const dataDia = atual.dt.slice(0, 10);
+        if ((ini && dataDia < ini) || (fim && dataDia > fim)) continue;
+
+        if (!prox) { duracoes[atual.id] = 'Em andamento'; continue; }
+        const ms = new Date(prox.dt) - new Date(atual.dt);
+        const mins = ms > 0 ? ms / 60000 : 0;
+        duracoes[atual.id] = formatarMinutos(mins);
+
+        const cat = detectarCategoria(atual.macro);
+        if (cat === 'trabalho') {
+            if (!dias[dataDia]) dias[dataDia] = { mins: 0, eh100: false };
+            dias[dataDia].mins += mins;
+            const dSemana = new Date(dataDia + 'T12:00:00').getDay();
+            if (dSemana === 0 || atual.feriado) dias[dataDia].eh100 = true;
+        } else if (cat === 'espera') {
+            esperaMinTotal += mins;
+        } else if (cat === 'descanso') {
+            const mLow = normalizarChaveMacro(atual.macro);
+            if (!mLow.includes('fimdejornada') && !mLow.includes('pernoite')) {
+                descansoMinTotal += mins;
             }
         }
-
-        let normais = 0, extra50 = 0, extra100 = 0;
-        Object.values(dias).forEach(d => {
-            if (d.eh100) {
-                extra100 += d.mins;
-            } else if (d.mins <= 480) {
-                normais += d.mins;
-            } else {
-                normais += 480;
-                extra50 += (d.mins - 480);
-            }
-        });
-        const totalPagar = normais + (extra50 * 1.5) + (extra100 * 2.0) + (esperaMinTotal * 0.3);
-        return { normais, extra50, extra100, esperaMinTotal, descansoMinTotal, totalPagar, duracoes, ordenados, mapaTipos };
     }
+
+    let normais = 0, extra50 = 0, extra100 = 0;
+    Object.values(dias).forEach(d => {
+        if (d.eh100) {
+            extra100 += d.mins;
+        } else if (d.mins <= 480) {
+            normais += d.mins;
+        } else {
+            normais += 480;
+            extra50 += (d.mins - 480);
+        }
+    });
+    const totalPagar = normais + (extra50 * 1.5) + (extra100 * 2.0) + (esperaMinTotal * 0.3);
+    return { normais, extra50, extra100, esperaMinTotal, descansoMinTotal, totalPagar, duracoes, ordenados, mapaTipos, detectarCategoria };
+}
 
     function renderizarJornada() {
         const j = carregarJornadaDB();
@@ -3391,7 +3412,7 @@ function editarTipoMacro(nome, tipo) {
                 .filter(e => (!ini || e.dt.slice(0, 10) >= ini) && (!fim || e.dt.slice(0, 10) <= fim))
                 .slice(0, modoAdminAtivo ? undefined : 5)
                 .map(e => {
-                    const cat = res.mapaTipos[e.macro.toLowerCase()] || 'descanso';
+                    const cat = res.detectarCategoria(e.macro);
                     const dtFmt = formatarDataHoraBR(e.dt);
                     const btnDel = modoAdminAtivo ? `<button class="btn-danger btn-sm" onclick="excluirEventoJornada('${e.id}')">🗑️</button>` : '-';
                     return `<tr>
