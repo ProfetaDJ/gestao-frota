@@ -242,7 +242,6 @@ details[open] > summary::after {
         <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <small>Veículo:</small>
             <select id="select-veiculo-ativo" style="padding:4px 6px; font-size:0.82rem; width:auto; font-weight:bold; color:#1e3a8a;" onchange="trocarVeiculoAtivo()"></select>
-            <button type="button" class="btn-light btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="novoVeiculo()">+ Placa</button>
             <button type="button" class="btn-warning btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="vincularPorPeriodo()">🔗 Vincular</button>
             <button type="button" id="btn-toggle-admin" class="btn-warning btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="alternarModoAdmin()">🔓 Sair Admin</button>
         </div>
@@ -1426,6 +1425,36 @@ function cadastrarPlacaNoVinculo() {
     db.veiculoAtivo = p;
     salvarDB();
     atualizarSelectPlacasVinculo(p);
+}
+
+function removerPlacaNoVinculo() {
+    const sel = document.getElementById('vinc-placa-destino');
+    const alvo = sel?.value || '';
+    if (!alvo) {
+        alert('Nenhuma placa selecionada para remover.');
+        return;
+    }
+
+    const qtdV = (db.viagens || []).filter(v => v.veiculo === alvo).length;
+    const qtdA = (db.abastecimentos || []).filter(a => a.veiculo === alvo).length;
+    const qtdD = (db.documentos || []).filter(d => d.veiculo === alvo).length;
+    const totalVinc = qtdV + qtdA + qtdD;
+
+    const avisoVinc = totalVinc > 0
+        ? `\n\nℹ️ Existem ${totalVinc} registro(s) vinculado(s) a ela (${qtdV} viagens, ${qtdA} abast., ${qtdD} docs) que voltarão para "Sem Placa (Novos)" sem serem apagados.`
+        : '';
+
+    if (!confirm(`⚠️ Deseja remover a placa ${alvo} da lista de veículos?${avisoVinc}`)) return;
+
+    db.veiculos = (db.veiculos || []).filter(v => v !== alvo);
+    (db.viagens || []).forEach(v => { if (v.veiculo === alvo) v.veiculo = 'PADRAO'; });
+    (db.abastecimentos || []).forEach(a => { if (a.veiculo === alvo) a.veiculo = 'PADRAO'; });
+    (db.documentos || []).forEach(d => { if (d.veiculo === alvo) d.veiculo = 'PADRAO'; });
+
+    db.veiculoAtivo = db.veiculos.find(v => v !== 'PADRAO') || 'PADRAO';
+    salvarDB();
+    atualizarSelectPlacasVinculo();
+    alert(`✅ Placa ${alvo} removida com sucesso!`);
 }
 
 function vincularPorPeriodo() {
@@ -3663,9 +3692,10 @@ document.addEventListener('keydown', (e) => {
         <h2 id="modal-vinc-titulo">🔗 Vincular Período ao Veículo</h2>
         <div class="form-group" style="margin-bottom:10px;">
             <label>Placa de Destino</label>
-            <div class="input-with-btn">
+                        <div class="input-with-btn">
                 <select id="vinc-placa-destino"></select>
                 <button type="button" class="btn-primary btn-sm" onclick="cadastrarPlacaNoVinculo()">+ Nova</button>
+                <button type="button" class="btn-danger btn-sm" onclick="removerPlacaNoVinculo()" title="Remover Placa Selecionada">🗑️</button>
             </div>
         </div>
         <div class="form-group" style="margin-bottom:10px;">
