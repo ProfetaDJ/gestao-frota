@@ -967,10 +967,17 @@ async function carregarDadosDaNuvem() {
         db = { veiculoAtivo: 'PADRAO', veiculos: [], viagens: [], abastecimentos: [], documentos: [], diarias: [], macros: [], rotogramas: [], regrasVigencia: [], lixeira: [] };
         renderizarTudo();
     }
-    // Só envia antes de baixar se realmente houver dados locais pendentes (nunca envia banco vazio!)
-    const temDadosLocais = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0;
+
+    // 1. SE HOUVER QUALQUER LANÇAMENTO PENDENTE OFFLINE, SOBE PARA A NUVEM PRIMEIRO (NUNCA SOBRESCREVE)
+    const temDadosLocais = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0 || (db.diarias?.length || 0) > 0 || (db.documentos?.length || 0) > 0 || (db.jornada?.eventos?.length || 0) > 0;
     if (localStorage.getItem('frotaPendenteNuvem') === 'true' && temDadosLocais) {
-        await salvarNaNuvem();
+        if (navigator.onLine) {
+            await salvarNaNuvem();
+            renderizarTudo();
+            verificarDocumentosVencendo();
+        } else {
+            badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+        }
         return;
     }
 
@@ -990,7 +997,6 @@ async function carregarDadosDaNuvem() {
         }
 
         if (data && data.dados) {
-            // Garante que todas as listas existam mesmo em backups antigos
             db = Object.assign({
                 veiculoAtivo: 'PADRAO',
                 veiculos: ['PADRAO'],
@@ -1006,7 +1012,6 @@ async function carregarDadosDaNuvem() {
 
             badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
         } else {
-            // Primeiro acesso da conta (ainda não existe registro no servidor)
             await salvarNaNuvem(true);
             verificarParametrosIniciais();
         }
