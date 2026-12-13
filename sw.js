@@ -1,12 +1,10 @@
-const CACHE_NAME = 'frota-offline-v1.0.0.29';
+const CACHE_NAME = 'frota-offline-v1.0.0.30';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
     self.skipWaiting();
     e.waitUntil(
-        caches.open(CACHE_NAME).then(c =>
-            Promise.all(ASSETS.map(url => fetch(url, { cache: 'no-store' }).then(res => c.put(url, res))))
-        )
+        caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).catch(() => {})
     );
 });
 
@@ -24,16 +22,16 @@ self.addEventListener('fetch', (e) => {
     if (url.origin !== location.origin) return;
 
     e.respondWith(
-        fetch(e.request, { cache: 'no-store' })
+        fetch(e.request)
             .then(res => {
-                if (res && res.status === 200) {
+                if (res && res.ok) {
                     const clone = res.clone();
                     caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
                 }
                 return res;
             })
             .catch(() => caches.match(e.request, { ignoreSearch: true })
-                .then(cached => cached || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined))
+                .then(cached => cached || (e.request.mode === 'navigate' ? caches.match('./index.html') : new Response('', { status: 503 })))
             )
     );
 });
