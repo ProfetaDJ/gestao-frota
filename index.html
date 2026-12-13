@@ -122,7 +122,16 @@
         }
         .menu-engrenagem-dropdown button:last-child { border-bottom: none; }
         .menu-engrenagem-dropdown button:hover, .menu-engrenagem-dropdown button:active { background: #f1f5f9; }
-        
+        input:focus, select:focus, textarea:focus, button:focus-visible, .btn-file:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+.autocomplete-item.selected {
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-weight: 700;
+}
+
     </style>
 </head>
 <body>
@@ -239,7 +248,7 @@
     <!-- LINHA 3: Ações exclusivas do Administrador -->
     <div class="header-actions no-print admin-only" style="display:none; width:100%; margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); justify-content:flex-start; gap:6px; flex-wrap:wrap;">
         <button class="btn-success btn-sm" onclick="abrirModalExportar()">📤 Exportar</button>
-        <label class="btn-file btn-light btn-sm">📂 Importar
+                      <label class="btn-file btn-light btn-sm" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.querySelector('input').click();}">📂 Importar
             <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
         </label>
         <button class="btn-light btn-sm" onclick="abrirLixeira()">🗑️ Lixeira<span id="qtd-lixeira"></span></button>
@@ -324,22 +333,29 @@
 
        <!-- ABA 3: MACROS DE JORNADA -->
     <div id="macros" class="tab-content">
-        <div class="card no-print driver-only">
+                <div class="card no-print driver-only">
             <h2>⏱️ Registrar Macro de Jornada</h2>
-            <div class="grid-form">
-                <div class="form-group"><label>Data e Hora</label><div class="input-with-btn"><input type="datetime-local" id="j-datahora"><button type="button" class="btn-primary btn-sm" onclick="setAgoraJornada()">Agora</button></div></div>
-                <div class="form-group"><label>Macro</label><select id="j-macro"></select></div>
-                <div class="form-group"><label>Observação (Opcional)</label><input type="text" id="j-obs" placeholder="Ex: Cliente / Posto"></div>
-            </div>
-                        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-top:10px;">
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px;">
                 <button type="button" class="btn-success btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Início Direção', 'trabalho')">🚛 Início Direção</button>
                 <button type="button" class="btn-danger btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Parada / Descanso', 'descanso')">🛑 Parada / Descanso</button>
                 <button type="button" class="btn-warning btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Aguardando / Espera', 'espera')">⏳ Aguardando / Espera</button>
             </div>
-            <div style="margin-top:10px;">
+
+            <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc; margin-bottom:10px;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.9rem; color:#1e3a8a;">
+                    ✍️ Lançamento Manual / Outra Macro
+                </summary>
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Data e Hora</label><input type="datetime-local" id="j-datahora"></div>
+                    <div class="form-group"><label>Macro</label><select id="j-macro"></select></div>
+                    <div class="form-group"><label>Observação (Opcional)</label><input type="text" id="j-obs" placeholder="Ex: Cliente / Posto"></div>
+                </div>
+                <button class="btn-success btn-big" onclick="registrarMacroJornada()">⏱️ Registrar Macro</button>
+            </details>
+
+            <div>
                 <label class="check-btn"><input type="checkbox" id="j-feriado"> Marcar data como Feriado (Hora 100%)</label>
             </div>
-            <button class="btn-success btn-big" onclick="registrarMacroJornada()">⏱️ Registrar Macro</button>
         </div>
 
         <div class="card no-print admin-only" style="display:none;">
@@ -394,27 +410,37 @@
 
     <!-- ABA 4: DIÁRIAS -->
     <div id="diarias" class="tab-content">
-        <div class="card no-print">
-            <h2>Marcar Diária do Dia</h2>
-            <input type="hidden" id="d-edit-id" value="">
-            <div class="grid-form" style="align-items: end;">
-                <div class="form-group"><label>Data</label><input type="date" id="d-data"></div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <label class="check-btn"><input type="checkbox" id="d-almoco" checked> Almoço</label>
-                    <label class="check-btn"><input type="checkbox" id="d-janta" checked> Janta</label>
-                    <label class="check-btn"><input type="checkbox" id="d-pernoite" checked> Pernoite</label>
+                <div class="card no-print">
+            <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    ➕ Marcar Diária do Dia
+                </summary>
+                <input type="hidden" id="d-edit-id" value="">
+                <div class="grid-form" style="align-items: end; margin-top:10px;">
+                    <div class="form-group"><label>Data</label><input type="date" id="d-data"></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <label class="check-btn"><input type="checkbox" id="d-almoco" checked> Almoço</label>
+                        <label class="check-btn"><input type="checkbox" id="d-janta" checked> Janta</label>
+                        <label class="check-btn"><input type="checkbox" id="d-pernoite" checked> Pernoite</label>
+                    </div>
+                    <button id="btn-salvar-diaria" class="btn-primary" onclick="adicionarDiaria()">➕ Lançar Diária</button>
+                    <button id="btn-cancelar-diaria" type="button" class="btn-danger" style="display:none;" onclick="cancelarEdicaoDiaria()">❌ Cancelar</button>
                 </div>
-                <button id="btn-salvar-diaria" class="btn-primary" onclick="adicionarDiaria()">➕ Lançar Diária</button>
-                <button id="btn-cancelar-diaria" type="button" class="btn-danger" style="display:none;" onclick="cancelarEdicaoDiaria()">❌ Cancelar</button>
-            </div>
+            </details>
         </div>
+
         <div class="card">
-            <h2>Resumo de Diárias (<span id="total-diarias-valor">R$ 0,00</span>)</h2>
-            <div class="grid-form no-print" style="margin-bottom:10px;">
-                <div class="form-group"><label>Filtrar De:</label><input type="date" id="d-filtro-ini" onchange="renderizarTudo()"></div>
-                <div class="form-group"><label>Até:</label><input type="date" id="d-filtro-fim" onchange="renderizarTudo()"></div>
-                <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('d-filtro-ini').value=''; document.getElementById('d-filtro-fim').value=''; renderizarTudo();">🔄 Limpar Filtro</button>
-            </div>
+            <h2>Histórico de Diárias</h2>
+            <details class="no-print" style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc; margin-bottom:10px;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.9rem; color:#1e3a8a;">
+                    💰 Resumo & Filtros (<span id="total-diarias-valor">R$ 0,00</span>)
+                </summary>
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Filtrar De:</label><input type="date" id="d-filtro-ini" onchange="renderizarTudo()"></div>
+                    <div class="form-group"><label>Até:</label><input type="date" id="d-filtro-fim" onchange="renderizarTudo()"></div>
+                    <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('d-filtro-ini').value=''; document.getElementById('d-filtro-fim').value=''; renderizarTudo();">🔄 Limpar Filtro</button>
+                </div>
+            </details>
             <div class="table-responsive">
                 <table id="tabela-diarias">
                     <thead><tr><th>Data</th><th>Almoço</th><th>Janta</th><th>Pernoite</th><th>Total</th><th class="no-print">Ação</th></tr></thead>
@@ -426,25 +452,34 @@
 
     <!-- ABA 5: DOCUMENTOS -->
     <div id="documentos" class="tab-content">
-        <div class="card no-print">
-            <h2>Dados do Conjunto (Placas & Pesos)</h2>
-            <div class="grid-form">
-                <div class="form-group"><label>Placas</label><input type="text" id="cfg-placas" placeholder="Ex: ABC1D23 / XYZ9876" oninput="this.value = limparPlacasTexto(this.value)" onchange="salvarConfig()"></div>
-            <div class="form-group"><label>Tara (kg)</label><input type="text" inputmode="numeric" id="cfg-tara" oninput="calcularPesosConjunto('tara')" onchange="salvarConfig()"></div>
-            <div class="form-group"><label>Lotação (kg)</label><input type="text" inputmode="numeric" id="cfg-lotacao" oninput="calcularPesosConjunto('lotacao')" onchange="salvarConfig()"></div>
-            <div class="form-group"><label>PBTC (kg)</label><input type="text" inputmode="numeric" id="cfg-pbtc" oninput="calcularPesosConjunto('pbtc')" onchange="salvarConfig()"></div>
-            </div>
+               <div class="card no-print">
+            <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    🚛 Dados do Conjunto (Placas & Pesos)
+                </summary>
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Placas (até 4 placas)</label><input type="text" id="cfg-placas" placeholder="Ex: ABC1234 / ABC1D23" oninput="this.value = limparPlacasTexto(this.value)" onchange="salvarConfig()"></div>
+                    <div class="form-group"><label>Tara (kg)</label><input type="text" inputmode="numeric" id="cfg-tara" oninput="calcularPesosConjunto('tara')" onchange="salvarConfig()"></div>
+                    <div class="form-group"><label>Lotação (kg)</label><input type="text" inputmode="numeric" id="cfg-lotacao" oninput="calcularPesosConjunto('lotacao')" onchange="salvarConfig()"></div>
+                    <div class="form-group"><label>PBTC (kg)</label><input type="text" inputmode="numeric" id="cfg-pbtc" oninput="calcularPesosConjunto('pbtc')" onchange="salvarConfig()"></div>
+                </div>
+            </details>
         </div>
+
         <div class="card no-print">
-            <h2>Cadastrar Documento / Equipamento / Curso</h2>
-            <input type="hidden" id="doc-edit-id" value="">
-            <div class="grid-form">
-                <div class="form-group"><label>Documento / Equipamento</label><input type="text" id="doc-nome"></div>
-                <div class="form-group"><label>Data Emissão / Troca</label><input type="date" id="doc-troca"></div>
-                <div class="form-group"><label>Validade (Vazio = não vence)</label><input type="date" id="doc-validade"></div>
-            </div>
-            <button id="btn-salvar-doc" class="btn-primary btn-big" onclick="adicionarDocumento()">📄 Salvar Documento</button>
-            <button id="btn-cancelar-doc" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoDoc()">❌ Cancelar Edição</button>
+            <details id="det-cad-doc" style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    📄 Cadastrar Documento / Equipamento / Curso
+                </summary>
+                <input type="hidden" id="doc-edit-id" value="">
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Documento / Equipamento</label><input type="text" id="doc-nome"></div>
+                    <div class="form-group"><label>Data Emissão / Troca</label><input type="date" id="doc-troca"></div>
+                    <div class="form-group"><label>Validade (Vazio = não vence)</label><input type="date" id="doc-validade"></div>
+                </div>
+                <button id="btn-salvar-doc" class="btn-primary btn-big" onclick="adicionarDocumento()">📄 Salvar Documento</button>
+                <button id="btn-cancelar-doc" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoDoc()">❌ Cancelar Edição</button>
+            </details>
         </div>
         <div class="card">
             <h2>Vencimentos (Ordenados por Urgência)</h2>
@@ -516,30 +551,34 @@
 
     <!-- ABA 7: ROTOGRAMAS -->
     <div id="rotogramas" class="tab-content">
-        <div class="card no-print">
-            <h2>Tabela de Rotogramas (Atualiza também ao lançar viagens)</h2>
-                       <div class="grid-form">
-                <div class="form-group autocomplete-box">
-                    <label>Origem</label>
-                    <input type="text" id="r-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens')" onblur="this.value = padronizarCidadeUF(this.value)">
-                    <div id="sug-r-origem" class="autocomplete-list"></div>
+                <div class="card no-print">
+            <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    🗺️ Cadastrar Nova Rota (Atualiza também ao lançar viagens)
+                </summary>
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group autocomplete-box">
+                        <label>Origem</label>
+                        <input type="text" id="r-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens')" onblur="this.value = padronizarCidadeUF(this.value)">
+                        <div id="sug-r-origem" class="autocomplete-list"></div>
+                    </div>
+                    <div class="form-group autocomplete-box">
+                        <label>Destino</label>
+                        <input type="text" id="r-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos')" onblur="this.value = padronizarCidadeUF(this.value)">
+                        <div id="sug-r-destino" class="autocomplete-list"></div>
+                    </div>
+                    <div class="form-group autocomplete-box">
+                        <label>Cliente</label>
+                        <input type="text" id="r-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes')" onblur="this.value = padronizarTexto(this.value)">
+                        <div id="sug-r-cliente" class="autocomplete-list"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Distância (Km)</label>
+                        <input type="text" inputmode="numeric" id="r-km" oninput="this.value = formatarMilhar(this.value)">
+                    </div>
                 </div>
-                <div class="form-group autocomplete-box">
-                    <label>Destino</label>
-                    <input type="text" id="r-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos')" onblur="this.value = padronizarCidadeUF(this.value)">
-                    <div id="sug-r-destino" class="autocomplete-list"></div>
-                </div>
-                <div class="form-group autocomplete-box">
-                    <label>Cliente</label>
-                    <input type="text" id="r-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes')" onblur="this.value = padronizarTexto(this.value)">
-                    <div id="sug-r-cliente" class="autocomplete-list"></div>
-                </div>
-                <div class="form-group">
-                    <label>Distância (Km)</label>
-                    <input type="text" inputmode="numeric" id="r-km" oninput="this.value = formatarMilhar(this.value)">
-                </div>
-            </div>
-            <button class="btn-primary btn-big" onclick="adicionarRotograma()">🗺️ Salvar Rota</button>
+                <button class="btn-primary btn-big" onclick="adicionarRotograma()">🗺️ Salvar Rota</button>
+            </details>
         </div>
         <div class="card">
             <h2>Rotas Cadastradas (<span id="qtd-rotas">0</span>)</h2>
@@ -1340,20 +1379,44 @@ function trocarVeiculoAtivo() {
     if (typeof calcularComissao === 'function') calcularComissao();
 }
 
-function vincularPorPeriodo() {
-    const vAtivo = db.veiculoAtivo || 'PADRAO';
-    if (vAtivo === 'PADRAO') {
-        alert('Primeiro selecione ou cadastre uma placa específica no topo (ex: ABC1D23) antes de vincular.');
-        return;
+function atualizarSelectPlacasVinculo(placaSelecionar = '') {
+    const sel = document.getElementById('vinc-placa-destino');
+    if (!sel) return;
+    const placasReais = (db.veiculos || []).filter(v => v !== 'PADRAO');
+    if (placasReais.length === 0) {
+        sel.innerHTML = '<option value="">Nenhuma placa cadastrada — clique em + Nova</option>';
+    } else {
+        sel.innerHTML = placasReais.map(p => `<option value="${p}">${p}</option>`).join('');
+        if (placaSelecionar && placasReais.includes(placaSelecionar)) sel.value = placaSelecionar;
+        else if (db.veiculoAtivo && placasReais.includes(db.veiculoAtivo)) sel.value = db.veiculoAtivo;
     }
-    document.getElementById('modal-vinc-titulo').innerText = `🔗 Vincular Período à Placa ${vAtivo}`;
+}
+
+function cadastrarPlacaNoVinculo() {
+    const placa = prompt('Digite a placa do novo veículo (ex: RKO8C63):');
+    if (!placa || !placa.trim()) return;
+    const p = placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+    if (!p) return;
+    if (!db.veiculos) db.veiculos = ['PADRAO'];
+    if (!db.veiculos.includes(p)) db.veiculos.push(p);
+    db.veiculoAtivo = p;
+    salvarDB();
+    atualizarSelectPlacasVinculo(p);
+}
+
+function vincularPorPeriodo() {
+    atualizarSelectPlacasVinculo();
     document.getElementById('vinc-dt-ini').value = '';
     document.getElementById('vinc-dt-fim').value = '';
     document.getElementById('modal-vincular').style.display = 'flex';
 }
 
 function confirmarVinculoPeriodo() {
-    const vAtivo = db.veiculoAtivo || 'PADRAO';
+    const vAlvo = document.getElementById('vinc-placa-destino')?.value || '';
+    if (!vAlvo) {
+        alert('Selecione uma placa ou clique em "+ Nova" para cadastrar antes de confirmar.');
+        return;
+    }
     const dtIni = document.getElementById('vinc-dt-ini').value;
     const dtFim = document.getElementById('vinc-dt-fim').value;
     const apenasSemPlaca = document.getElementById('vinc-apenas-sem-placa').checked;
@@ -1363,20 +1426,22 @@ function confirmarVinculoPeriodo() {
     db.viagens.forEach(v => {
         if (apenasSemPlaca && v.veiculo && v.veiculo !== 'PADRAO') return;
         const dtRef = v.dataSaida.slice(0, 10);
-        if ((!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim)) { v.veiculo = vAtivo; qtdV++; }
+        if ((!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim)) { v.veiculo = vAlvo; qtdV++; }
     });
     db.abastecimentos.forEach(a => {
         if (apenasSemPlaca && a.veiculo && a.veiculo !== 'PADRAO') return;
-        if ((!dtIni || a.data >= dtIni) && (!dtFim || a.data <= dtFim)) { a.veiculo = vAtivo; qtdA++; }
+        if ((!dtIni || a.data >= dtIni) && (!dtFim || a.data <= dtFim)) { a.veiculo = vAlvo; qtdA++; }
     });
     if (vincularDocs) {
-        db.documentos.forEach(d => { if (!d.veiculo || d.veiculo === 'PADRAO') { d.veiculo = vAtivo; qtdD++; } });
+        db.documentos.forEach(d => { if (!d.veiculo || d.veiculo === 'PADRAO') { d.veiculo = vAlvo; qtdD++; } });
     }
 
+    db.veiculoAtivo = vAlvo;
     document.getElementById('modal-vincular').style.display = 'none';
     salvarDB();
-    alert(`Vinculados à placa ${vAtivo}:\n• ${qtdV} viagens\n• ${qtdA} abastecimentos\n• ${qtdD} documentos`);
+    alert(`✅ Vinculados à placa ${vAlvo}:\n• ${qtdV} viagens\n• ${qtdA} abastecimentos\n• ${qtdD} documentos`);
 }
+
 function buscarRotograma() {
     const o = padronizarCidadeUF(document.getElementById('v-origem').value);
     const d = padronizarCidadeUF(document.getElementById('v-destino').value);
@@ -1489,8 +1554,9 @@ function padronizarTexto(texto) {
     }).join(' ');
 }
 function limparPlacasTexto(valor) {
-    // Permite apenas letras maiúsculas, números, barra (/), traço (-) e espaço
-    return String(valor || '').toUpperCase().replace(/[^A-Z0-9\/\-\s]/g, '');
+    const alfanum = String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 28);
+    const partes = alfanum.match(/.{1,7}/g) || [];
+    return partes.join(' / ');
 }
 
 function calcularPesosConjunto(campoAlterado) {
@@ -1736,6 +1802,7 @@ function editarDiaria(id) {
     document.getElementById('d-almoco').checked = !!d.almoco; document.getElementById('d-janta').checked = !!d.janta; document.getElementById('d-pernoite').checked = !!d.pernoite;
     const btn = document.getElementById('btn-salvar-diaria'); btn.innerText = '💾 Atualizar'; btn.className = 'btn-warning';
     document.getElementById('btn-cancelar-diaria').style.display = 'inline-flex';
+    document.querySelector('#diarias details')?.setAttribute('open', 'true');
 }
 function cancelarEdicaoDiaria() {
     document.getElementById('d-edit-id').value = ''; document.getElementById('d-data').value = new Date().toISOString().slice(0,10);
@@ -1754,6 +1821,7 @@ function editarDocumento(id) {
     document.getElementById('doc-edit-id').value = d.id; document.getElementById('doc-nome').value = d.nome; document.getElementById('doc-troca').value = d.troca || ''; document.getElementById('doc-validade').value = d.validade || '';
     const btn = document.getElementById('btn-salvar-doc'); btn.innerText = '💾 Atualizar Documento'; btn.className = 'btn-warning btn-big';
     document.getElementById('btn-cancelar-doc').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('det-cad-doc')?.setAttribute('open', 'true');
 }
 function cancelarEdicaoDoc() {
     ['doc-edit-id','doc-nome','doc-troca','doc-validade'].forEach(id => document.getElementById(id).value = '');
@@ -2960,13 +3028,14 @@ function salvarRegraVigencia() {
         arlaGaragem: lerDecimalBR('reg-arla-garagem')
     };
 
-    const idx = db.regrasVigencia.findIndex(r => r.vigencia === vigencia);
+        const idx = db.regrasVigencia.findIndex(r => r.vigencia === vigencia);
     if (idx >= 0) db.regrasVigencia[idx] = novaRegra;
     else db.regrasVigencia.push(novaRegra);
     db.regrasVigencia.sort((a, b) => a.vigencia.localeCompare(b.vigencia));
     salvarDB();
     calcularComissao();
     renderizarListaRegras();
+    document.getElementById('modal-regras').style.display = 'none';
 
     alert(`✅ Parâmetros salvos com vigência a partir de ${vigencia.split('-').reverse().join('/')}!`);
 }
@@ -3083,8 +3152,13 @@ document.addEventListener('focusin', (e) => {
     j.eventos.push({ id: Date.now().toString(), dt, macro: nomeMacro, obs, feriado });
     document.getElementById('j-datahora').value = dt;
     document.getElementById('j-obs').value = '';
+
     salvarJornadaDB(j);
+
+    const sel = document.getElementById('j-macro');
+    if (sel) sel.value = nomeMacro;
 }
+
     function excluirEventoJornada(id) {
         if (!confirm('Excluir este apontamento?')) return;
         const j = carregarJornadaDB();
@@ -3092,23 +3166,41 @@ document.addEventListener('focusin', (e) => {
         salvarJornadaDB(j);
     }
 
-    function salvarTipoMacro() {
-        const nome = document.getElementById('jm-nome').value.trim();
-        const tipo = document.getElementById('jm-tipo').value;
-        if (!nome) return alert('Digite o nome da macro.');
-        const j = carregarJornadaDB();
-        const idx = j.tipos.findIndex(t => t.nome.toLowerCase() === nome.toLowerCase());
-        if (idx !== -1) j.tipos[idx].tipo = tipo;
-        else j.tipos.push({ nome, tipo });
-        document.getElementById('jm-nome').value = '';
-        salvarJornadaDB(j);
+    let macroEditandoOriginal = null;
+
+function salvarTipoMacro() {
+    const nome = document.getElementById('jm-nome').value.trim();
+    const tipo = document.getElementById('jm-tipo').value;
+    if (!nome) return alert('Digite o nome da macro.');
+
+    const j = carregarJornadaDB();
+    const alvoBusca = (macroEditandoOriginal || nome).toLowerCase();
+    const idx = j.tipos.findIndex(t => t.nome.toLowerCase() === alvoBusca);
+
+    if (idx !== -1) {
+        if (macroEditandoOriginal && macroEditandoOriginal.toLowerCase() !== nome.toLowerCase()) {
+            (j.eventos || []).forEach(ev => {
+                if (ev.macro.toLowerCase() === macroEditandoOriginal.toLowerCase()) {
+                    ev.macro = nome;
+                }
+            });
+        }
+        j.tipos[idx] = { nome, tipo };
+    } else {
+        j.tipos.push({ nome, tipo });
     }
 
-    function editarTipoMacro(nome, tipo) {
-        document.getElementById('jm-nome').value = nome;
-        document.getElementById('jm-tipo').value = tipo;
-        document.getElementById('jm-nome').focus();
-    }
+    macroEditandoOriginal = null;
+    document.getElementById('jm-nome').value = '';
+    salvarJornadaDB(j);
+}
+
+function editarTipoMacro(nome, tipo) {
+    macroEditandoOriginal = nome;
+    document.getElementById('jm-nome').value = nome;
+    document.getElementById('jm-tipo').value = tipo;
+    document.getElementById('jm-nome').focus();
+}
 
     function removerTipoMacro(nome) {
         if (!confirm('Remover a macro "' + nome + '"?')) return;
@@ -3408,11 +3500,13 @@ let alertaDocsExibidoNestaSessao = false;
 
 function ignorarDocumentoAlerta(id) {
     const doc = (db.documentos || []).find(d => String(d.id) === String(id));
-    if (doc) {
-        doc.ignorarAlerta = true;
-        salvarDB();
-    }
+    if (!doc) return;
+    if (!confirm(`🔕 Ignorar alertas de vencimento para "${doc.nome}"?`)) return;
+
+    doc.ignorarAlerta = true;
     alertaDocsExibidoNestaSessao = false;
+    sessionStorage.removeItem('frotaAlertaDocsVisto');
+    salvarDB();
     verificarDocumentosVencendo();
 }
 
@@ -3492,7 +3586,49 @@ function irParaAtualizarDocumento(id) {
 function abrirModalTermos() {
     document.getElementById('modal-termos').style.display = 'flex';
 }
+document.addEventListener('keydown', (e) => {
+    const ativo = document.activeElement;
+    const boxSug = ativo?.id ? document.getElementById('sug-' + ativo.id) : null;
 
+    if (boxSug && boxSug.style.display === 'block') {
+        const itens = Array.from(boxSug.querySelectorAll('.autocomplete-item'));
+        if (itens.length > 0) {
+            let idxAtual = itens.findIndex(el => el.classList.contains('selected'));
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (idxAtual >= 0) itens[idxAtual].classList.remove('selected');
+                idxAtual = (idxAtual + 1) % itens.length;
+                itens[idxAtual].classList.add('selected');
+                itens[idxAtual].scrollIntoView({ block: 'nearest' });
+                return;
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (idxAtual >= 0) itens[idxAtual].classList.remove('selected');
+                idxAtual = (idxAtual - 1 + itens.length) % itens.length;
+                itens[idxAtual].classList.add('selected');
+                itens[idxAtual].scrollIntoView({ block: 'nearest' });
+                return;
+            } else if (e.key === 'Enter' && idxAtual >= 0) {
+                e.preventDefault();
+                itens[idxAtual].click();
+                return;
+            }
+        }
+    }
+
+    if (e.key === 'Enter') {
+        if (ativo?.id === 'login-email' || ativo?.id === 'login-senha') {
+            e.preventDefault();
+            fazerLoginUnificado();
+        } else if (ativo?.id === 'input-senha-admin') {
+            e.preventDefault();
+            document.getElementById('btn-confirmar-admin')?.click();
+        }
+    } else if (e.key === 'Escape') {
+        document.querySelectorAll('.autocomplete-list').forEach(el => el.style.display = 'none');
+        if (typeof fecharMenuEngrenagem === 'function') fecharMenuEngrenagem();
+    }
+});
 </script>
 
 <!-- Modal de Vínculo por Período com Calendário -->
@@ -3500,16 +3636,23 @@ function abrirModalTermos() {
     <div class="card" style="width:100%; max-width:400px; margin:0;">
         <h2 id="modal-vinc-titulo">🔗 Vincular Período ao Veículo</h2>
         <div class="form-group" style="margin-bottom:10px;">
+            <label>Placa de Destino</label>
+            <div class="input-with-btn">
+                <select id="vinc-placa-destino"></select>
+                <button type="button" class="btn-primary btn-sm" onclick="cadastrarPlacaNoVinculo()">+ Nova</button>
+            </div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
             <label>Data Inicial (Vazio = desde o início)</label>
             <input type="date" id="vinc-dt-ini">
         </div>
         <div class="form-group" style="margin-bottom:10px;">
             <label>Data Final (Vazio = até hoje)</label>
             <input type="date" id="vinc-dt-fim">
-            <label class="check-btn" style="width:100%; margin-bottom:8px; background:#eff6ff; border-color:#93c5fd;">
-    <input type="checkbox" id="vinc-apenas-sem-placa" checked> Apenas registros ainda SEM placa (não altera outros caminhões)
-</label>
         </div>
+        <label class="check-btn" style="width:100%; margin-bottom:8px; background:#eff6ff; border-color:#93c5fd;">
+            <input type="checkbox" id="vinc-apenas-sem-placa" checked> Apenas registros ainda SEM placa (não altera outros caminhões)
+        </label>
         <label class="check-btn" style="width:100%; margin-bottom:12px;">
             <input type="checkbox" id="vinc-docs" checked> Vincular também documentos sem placa
         </label>
