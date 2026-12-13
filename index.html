@@ -813,6 +813,7 @@ if (sb) {
                 localStorage.removeItem('frotaBioCredId');
                 localStorage.removeItem('frotaBioEmail');
                 localStorage.removeItem('frotaPendenteNuvem');
+                localStorage.removeItem('frotaHashAdmin');
                 db = { veiculoAtivo: 'PADRAO', veiculos: [], viagens: [], abastecimentos: [], documentos: [], diarias: [], macros: [], rotogramas: [], regrasVigencia: [], lixeira: [] };
                 renderizarTudo();
             }
@@ -884,6 +885,7 @@ async function fazerLoginUnificado() {
                 localStorage.removeItem('frotaBioCredId');
                 localStorage.removeItem('frotaBioEmail');
                 localStorage.removeItem('frotaPendenteNuvem');
+                localStorage.removeItem('frotaHashAdmin');
             }
 
             
@@ -964,6 +966,7 @@ async function carregarDadosDaNuvem() {
     if (emailSalvo && emailSalvo !== usuarioAtual.email.toLowerCase()) {
         localStorage.removeItem('frotaAppDB');
         localStorage.removeItem('frotaPendenteNuvem');
+        localStorage.removeItem('frotaHashAdmin');
         db = { veiculoAtivo: 'PADRAO', veiculos: [], viagens: [], abastecimentos: [], documentos: [], diarias: [], macros: [], rotogramas: [], regrasVigencia: [], lixeira: [] };
         renderizarTudo();
     }
@@ -1093,39 +1096,62 @@ function pedirSenhaOculta(titulo, descricao, mostrarEsqueci = false) {
 
 async function alternarModoAdmin() {
     if (!modoAdminAtivo) {
-        if (!navigator.onLine || !sb || !usuarioAtual) {
-            alert('📴 Conecte-se à internet para validar o acesso Administrador.');
+        if (!usuarioAtual) {
+            alert('Faça login no aplicativo primeiro.');
             return;
         }
-        const { data: temSenha, error: errCheck } = await sb.rpc('admin_tem_senha');
-        if (errCheck) { alert('Erro ao verificar permissão: ' + errCheck.message); return; }
         
-        if (!temSenha) {
-            const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha pessoal (mínimo 4 dígitos) para proteger as configurações:');
-            if (nova === null) return;
-            if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
-            const { data: ok } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
-            if (!ok) { alert('❌ Erro ao cadastrar senha Admin.'); return; }
-            delete db.senhaAdmin;
-            salvarDB();
-            alert('✅ Senha Admin protegida no servidor com sucesso!');
-        } else {
-            const senha = await pedirSenhaOculta('🔐 Acesso Administrador', 'Digite sua senha de Administrador:', true);
+        // 1. MODO OFFLINE (Sem internet): valida pelo hash criptografado salvo no aparelho
+        if (!navigator.onLine || !sb) {
+            const hashAdminSalvo = localStorage.getItem('frotaHashAdmin');
+            if (!hashAdminSalvo) {
+                alert('📴 Sem internet. Entre como Administrador pelo menos uma vez online neste aparelho para liberar o acesso offline.');
+                return;
+            }
+            const senha = await pedirSenhaOculta('🔐 Acesso Administrador (Offline)', 'Digite sua senha de Administrador:', false);
             if (senha === null) return;
-            const { data: valida } = await sb.rpc('admin_validar_senha', { p_senha: senha });
-            if (!valida) {
+            const hashDigitado = await gerarHashLocal(usuarioAtual.id + ':admin:' + senha.trim());
+            if (hashDigitado !== hashAdminSalvo) {
                 alert('❌ Senha Admin incorreta!');
                 return;
             }
-            if (db.senhaAdmin) { delete db.senhaAdmin;
-                salvarDB(); }
+            modoAdminAtivo = true;
+        } else {
+            // 2. MODO ONLINE: valida no servidor e atualiza a assinatura local para uso offline futuro
+            const { data: temSenha, error: errCheck } = await sb.rpc('admin_tem_senha');
+            if (errCheck) { alert('Erro ao verificar permissão: ' + errCheck.message); return; }
+            
+            if (!temSenha) {
+                const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha pessoal (mínimo 4 dígitos) para proteger as configurações:');
+                if (nova === null) return;
+                if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
+                const { data: ok } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
+                if (!ok) { alert('❌ Erro ao cadastrar senha Admin.'); return; }
+                const novoHash = await gerarHashLocal(usuarioAtual.id + ':admin:' + nova.trim());
+                localStorage.setItem('frotaHashAdmin', novoHash);
+                delete db.senhaAdmin;
+                salvarDB();
+                alert('✅ Senha Admin protegida no servidor e liberada para uso offline!');
+            } else {
+                const senha = await pedirSenhaOculta('🔐 Acesso Administrador', 'Digite sua senha de Administrador:', true);
+                if (senha === null) return;
+                const { data: valida } = await sb.rpc('admin_validar_senha', { p_senha: senha });
+                if (!valida) {
+                    alert('❌ Senha Admin incorreta!');
+                    return;
+                }
+                const novoHash = await gerarHashLocal(usuarioAtual.id + ':admin:' + senha.trim());
+                localStorage.setItem('frotaHashAdmin', novoHash);
+                if (db.senhaAdmin) { delete db.senhaAdmin;
+                    salvarDB(); }
+            }
+            modoAdminAtivo = true;
         }
-        modoAdminAtivo = true;
     } else {
         modoAdminAtivo = false;
     }
     
-        document.querySelectorAll('.admin-only').forEach(el => {
+    document.querySelectorAll('.admin-only').forEach(el => {
         if (!modoAdminAtivo) {
             el.style.display = 'none';
         } else {
@@ -1139,7 +1165,7 @@ async function alternarModoAdmin() {
             el.style.display = el.tagName === 'BUTTON' ? 'inline-flex' : 'block';
         }
     });
-
+    
     if (!modoAdminAtivo && document.getElementById('comissao')?.classList.contains('active')) {
         const btnViagens = document.querySelector('nav button[onclick*="viagens"]');
         if (btnViagens) abrirAba('viagens', btnViagens);
@@ -1158,6 +1184,11 @@ async function alterarSenhaAdmin() {
     
     const { data: ok, error } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim(), p_atual: atual });
     if (error || !ok) { alert('❌ Senha atual incorreta!'); return; }
+    
+    if (usuarioAtual) {
+        const novoHash = await gerarHashLocal(usuarioAtual.id + ':admin:' + nova.trim());
+        localStorage.setItem('frotaHashAdmin', novoHash);
+    }
     alert('✅ Senha Admin alterada com segurança no servidor!');
 }
 
@@ -2439,6 +2470,7 @@ async function encerrarContaDefinitivo() {
     localStorage.removeItem('frotaAppDB');
     localStorage.removeItem('frotaUsuarioSalvo');
     localStorage.removeItem('frotaHashLocal');
+    localStorage.removeItem('frotaHashAdmin');
     localStorage.removeItem('frotaPendenteNuvem');
     Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
     usuarioAtual = null;
