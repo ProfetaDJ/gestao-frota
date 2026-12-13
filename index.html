@@ -803,7 +803,6 @@ if (sb) {
                 }
                 alert('✅ Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
             }
-        }
     } else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
             const veioDeLinkEmail = window.location.hash.includes('access_token') || window.location.search.includes('code=');
             if (!veioDeLinkEmail) return; // Não entra sozinho ao apenas recarregar (puxar) a página
@@ -3297,9 +3296,8 @@ function reativarAlertaDoc(id) {
 }
 
 function verificarDocumentosVencendo() {
-    if (alertaDocsExibidoNestaSessao || sessionStorage.getItem('frotaAlertaDocsVisto') === '1') return;
+    if (!usuarioAtual || alertaDocsExibidoNestaSessao || sessionStorage.getItem('frotaAlertaDocsVisto') === '1') return;
     if (!db.documentos || db.documentos.length === 0) return;
-        if (!usuarioAtual || alertaDocsExibidoNestaSessao || sessionStorage.getItem('frotaAlertaDocsVisto') === '1') return;
     if (document.getElementById('modal-regras')?.style.display === 'flex') return;
 
     const hoje = new Date();
@@ -3325,6 +3323,7 @@ function verificarDocumentosVencendo() {
         return;
     }
     alertaDocsExibidoNestaSessao = true;
+    sessionStorage.setItem('frotaAlertaDocsVisto', '1');
 
     const box = document.getElementById('lista-alerta-docs');
     box.innerHTML = criticos.map(d => {
@@ -3353,6 +3352,7 @@ function verificarDocumentosVencendo() {
 
     document.getElementById('modal-alerta-docs').style.display = 'flex';
 }
+
 
 function irParaAtualizarDocumento(id) {
     document.getElementById('modal-alerta-docs').style.display = 'none';
