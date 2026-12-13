@@ -2025,12 +2025,14 @@ function abrirLixeira() {
             if (entry.colecao === 'viagens') detalhe = `<b>Viagem:</b> ${formatarDataBR(it.dataSaida)} | ${it.origem} ➔ ${it.destino} | Frete: R$ ${(it.frete||0).toFixed(2)} | Placa: ${it.veiculo||'Sem placa'}`;
             else if (entry.colecao === 'abastecimentos') detalhe = `<b>Abastecimento:</b> ${formatarDataBR(it.data)} | ${it.posto} | ${it.litros}L | R$ ${(it.valor||0).toFixed(2)} | Placa: ${it.veiculo||'Sem placa'}`;
             else if (entry.colecao === 'diarias') detalhe = `<b>Diária:</b> ${formatarDataBR(it.data)} (Almoço:${it.almoco} Janta:${it.janta} Pernoite:${it.pernoite})`;
-            else if (entry.colecao === 'macros') detalhe = `<b>Jornada:</b> ${formatarDataBR(it.data)} (${it.ini} às ${it.fim||'aberto'})`;
+            else if (entry.colecao === 'jornada') detalhe = `<b>Jornada:</b> ${formatarDataHoraBR(it.dt)} | <b>${it.macro}</b>${it.obs ? ` (${it.obs})` : ''}`;
+else if (entry.colecao === 'macros') detalhe = `<b>Jornada:</b> ${formatarDataBR(it.data)} (${it.ini} às ${it.fim||'aberto'})`;
             else if (entry.colecao === 'documentos') detalhe = `<b>Documento:</b> ${it.nome} (Val: ${formatarDataBR(it.validade)||'Indet.'})`;
             else detalhe = `<b>Rota:</b> ${it.origem} ➔ ${it.destino} (${it.km} km)`;
             
-            let htmlAlteracoes = '';
-            const itemAtual = (db[entry.colecao] || []).find(x => String(x.id) === String(it.id));
+                        let htmlAlteracoes = '';
+            const listaCol = entry.colecao === 'jornada' ? (db.jornada?.eventos || []) : (Array.isArray(db[entry.colecao]) ? db[entry.colecao] : []);
+            const itemAtual = listaCol.find(x => String(x.id) === String(it.id));
             if (itemAtual && typeof listarDiferencasRegistro === 'function') {
                 const diff = listarDiferencasRegistro(it, itemAtual);
                 htmlAlteracoes = `
@@ -2124,6 +2126,17 @@ function restaurarDaLixeira(idLixeira) {
     const entry = db.lixeira[idxLix];
     const col = entry.colecao;
     const itemRestaurado = entry.item;
+    if (col === 'jornada') {
+        const j = carregarJornadaDB();
+        const jaExiste = (j.eventos || []).some(x => String(x.id) === String(itemRestaurado.id));
+        if (jaExiste) itemRestaurado.id = String(Date.now() + Math.floor(Math.random() * 1000));
+        j.eventos.push(itemRestaurado);
+        db.lixeira.splice(idxLix, 1);
+        salvarJornadaDB(j);
+        abrirLixeira();
+        alert('✅ Apontamento de jornada restaurado com sucesso!');
+        return;
+    }
 
     const idxAtual = db[col].findIndex(x => String(x.id) === String(itemRestaurado.id));
 
@@ -3215,11 +3228,26 @@ document.addEventListener('focusin', (e) => {
 }
 
     function excluirEventoJornada(id) {
-        if (!confirm('Excluir este apontamento?')) return;
-        const j = carregarJornadaDB();
-        j.eventos = j.eventos.filter(e => e.id !== id);
-        salvarJornadaDB(j);
-    }
+    const j = carregarJornadaDB();
+    const item = (j.eventos || []).find(e => String(e.id) === String(id));
+    if (!item) return;
+
+    const resumo = `${formatarDataHoraBR(item.dt)} - ${item.macro}`;
+    if (!confirm(`⚠️ ATENÇÃO!\n\nDeseja mover este apontamento para a Lixeira?\n(${resumo})`)) return;
+
+    if (!db.lixeira) db.lixeira = [];
+    db.lixeira.push({
+        idLixeira: Date.now() + Math.floor(Math.random() * 1000),
+        timestamp: Date.now(),
+        dataHora: new Date().toLocaleString('pt-BR'),
+        tipoEvento: 'EXCLUÍDO',
+        colecao: 'jornada',
+        item: JSON.parse(JSON.stringify(item))
+    });
+
+    j.eventos = j.eventos.filter(e => String(e.id) !== String(id));
+    salvarJornadaDB(j);
+}
 
     let macroEditandoOriginal = null;
 
