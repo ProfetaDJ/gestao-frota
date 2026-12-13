@@ -702,6 +702,19 @@ async function iniciarSessao() {
     }
 }
 
+function desativarModoAdminVisual() {
+    modoAdminAtivo = false;
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.driver-only').forEach(el => {
+        el.style.display = el.tagName === 'BUTTON' ? 'inline-flex' : 'block';
+    });
+    if (document.getElementById('comissao')?.classList.contains('active')) {
+        const btnViagens = document.querySelector('nav button[onclick*="viagens"]');
+        if (btnViagens) abrirAba('viagens', btnViagens);
+    }
+    if (typeof renderizarTudo === 'function') renderizarTudo();
+}
+
 async function sairDaConta() {
     if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
         if (navigator.onLine && sb && usuarioAtual) await salvarNaNuvem();
@@ -713,7 +726,7 @@ async function sairDaConta() {
     if (!confirm('Bloquear e sair da conta neste aparelho?\n(Seus dados continuam salvos e você pode entrar novamente usando biometria ou senha)')) return;
 
     usuarioAtual = null;
-    modoAdminAtivo = false;
+    desativarModoAdminVisual();
     document.getElementById('login-email').value = '';
     document.getElementById('login-senha').value = '';
     alertaDocsExibidoNestaSessao = false;
@@ -940,11 +953,8 @@ async function recuperarSenhaMotorista() {
 async function carregarDadosDaNuvem() {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
-if (modoAdminAtivo) {
-        modoAdminAtivo = false;
-        document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
-        document.querySelectorAll('.driver-only').forEach(el => el.style.display = el.tagName === 'BUTTON' ? 'inline-flex' : 'block');
-    }
+
+    desativarModoAdminVisual();
 
     const emailSalvo = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null')?.email?.toLowerCase() || '';
     if (emailSalvo && emailSalvo !== usuarioAtual.email.toLowerCase()) {
