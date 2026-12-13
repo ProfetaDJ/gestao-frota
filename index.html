@@ -234,17 +234,17 @@
         <label class="btn-file btn-light btn-sm">📂 Importar
             <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
         </label>
-        <button class="btn-light btn-sm" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtd-lixeira">0</span>)</button>
+        <button class="btn-light btn-sm" onclick="abrirLixeira()">🗑️ Lixeira<span id="qtd-lixeira"></span></button>
     </div>
 </header>
 
 <nav class="no-print">
-    <button class="active" onclick="abrirAba('viagens', this)">🛣️ 1. Viagens</button>
-    <button onclick="abrirAba('abastecimentos', this)">⛽ 2. Abastecer</button>
-    <button onclick="abrirAba('macros', this)">⏱️ 3. Jornada</button>
-    <button onclick="abrirAba('diarias', this)">🍽️ 4. Diárias</button>
-    <button onclick="abrirAba('documentos', this)">📄 5. Docs</button>
-    <button class="admin-only" style="display:none;" onclick="abrirAba('comissao', this)">💰 6. Comissão</button>
+    <button class="active" onclick="abrirAba('viagens', this)">🛣️ Viagens</button>
+    <button onclick="abrirAba('abastecimentos', this)">⛽ Abastecer</button>
+    <button onclick="abrirAba('macros', this)">⏱️ Jornada</button>
+    <button onclick="abrirAba('diarias', this)">🍽️ Diárias</button>
+    <button onclick="abrirAba('documentos', this)">📄 Docs</button>
+    <button class="admin-only" style="display:none;" onclick="abrirAba('comissao', this)">💰 Comissão</button>
     <button onclick="abrirAba('rotogramas', this)">⚙️ Rotas</button>
 </nav>
 <div class="container">
@@ -760,7 +760,6 @@ async function gerenciarBiometriaMenu() {
         if (!confirm('👆 A biometria já está ATIVA neste aparelho.\n\nDeseja REDEFINIR / CADASTRAR NOVAMENTE a digital ou rosto?')) return;
     }
 
-
     // Limpa o registro anterior para forçar um novo cadastro biométrico
     localStorage.removeItem('frotaBioCredId');
     localStorage.removeItem('frotaBioEmail');
@@ -789,13 +788,16 @@ if (sb) {
                 }
                 alert('✅ Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
             }
-        } else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
+        }
+        else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
             const anterior = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null');
             if (anterior && anterior.email !== session.user.email) {
                 localStorage.removeItem('frotaAppDB');
                 localStorage.removeItem('frotaBioCredId');
                 localStorage.removeItem('frotaBioEmail');
                 localStorage.removeItem('frotaPendenteNuvem');
+                db = { veiculoAtivo: 'PADRAO', veiculos: [], viagens: [], abastecimentos: [], documentos: [], diarias: [], macros: [], rotogramas: [], regrasVigencia: [], lixeira: [] };
+                renderizarTudo();
             }
             usuarioAtual = session.user;
             localStorage.setItem('frotaUsuarioSalvo', JSON.stringify({ id: session.user.id, email: session.user.email }));
@@ -866,6 +868,9 @@ async function fazerLoginUnificado() {
                 localStorage.removeItem('frotaBioEmail');
                 localStorage.removeItem('frotaPendenteNuvem');
             }
+
+            
+            
             localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
             localStorage.setItem('frotaHashLocal', hashDigitado);
             st.innerText = '';
@@ -935,7 +940,19 @@ async function recuperarSenhaMotorista() {
 async function carregarDadosDaNuvem() {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
+if (modoAdminAtivo) {
+        modoAdminAtivo = false;
+        document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.driver-only').forEach(el => el.style.display = el.tagName === 'BUTTON' ? 'inline-flex' : 'block');
+    }
 
+    const emailSalvo = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null')?.email?.toLowerCase() || '';
+    if (emailSalvo && emailSalvo !== usuarioAtual.email.toLowerCase()) {
+        localStorage.removeItem('frotaAppDB');
+        localStorage.removeItem('frotaPendenteNuvem');
+        db = { veiculoAtivo: 'PADRAO', veiculos: [], viagens: [], abastecimentos: [], documentos: [], diarias: [], macros: [], rotogramas: [], regrasVigencia: [], lixeira: [] };
+        renderizarTudo();
+    }
     // Só envia antes de baixar se realmente houver dados locais pendentes (nunca envia banco vazio!)
     const temDadosLocais = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0;
     if (localStorage.getItem('frotaPendenteNuvem') === 'true' && temDadosLocais) {
@@ -1735,7 +1752,7 @@ function abrirLixeira() {
     });
     if (marcouNovo) {
         localStorage.setItem('frotaAppDB', JSON.stringify(db));
-        if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = '0';
+        if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = '';
         salvarNaNuvem();
     }
     
@@ -1980,9 +1997,10 @@ const bonus = temMovimento ? (valorBonusViol + valorBonusCerca) : 0;
 
 function renderizarTudo() {
     limparLixeiraExpirada();
-        if (document.getElementById('qtd-lixeira')) {
+            const elLix = document.getElementById('qtd-lixeira');
+    if (elLix) {
         const naoVistos = (db.lixeira || []).filter(e => !e.visto).length;
-        document.getElementById('qtd-lixeira').innerText = naoVistos;
+        elLix.innerText = naoVistos > 0 ? ` (${naoVistos})` : '';
     }
     if (!db.veiculos) db.veiculos = ['PADRAO'];
 
