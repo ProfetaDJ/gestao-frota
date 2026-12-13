@@ -1416,7 +1416,7 @@ function atualizarSelectPlacasVinculo(placaSelecionar = '') {
 }
 
 function cadastrarPlacaNoVinculo() {
-    const placa = prompt('Digite a placa do novo veículo (ex: RKO8C63):');
+    const placa = prompt('Digite a placa do novo veículo (ex: AAA1B23):');
     if (!placa || !placa.trim()) return;
     const p = placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
     if (!p) return;
