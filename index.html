@@ -290,7 +290,11 @@
             <input type="hidden" id="a-edit-id" value="">
             <div class="grid-form">
                 <div class="form-group"><label>Data</label><input type="date" id="a-data"></div>
-                <div class="form-group"><label>Posto / Garagem</label><input type="text" id="a-posto"></div>
+                <div class="form-group autocomplete-box">
+    <label>Posto / Garagem</label>
+    <input type="text" id="a-posto" autocomplete="off" oninput="filtrarSugestoes(this, 'postos')">
+    <div id="sug-a-posto" class="autocomplete-list"></div>
+</div>
                 <div class="form-group"><label>Odômetro (Km)</label><input type="text" inputmode="numeric" id="a-km" oninput="this.value = formatarMilhar(this.value)"></div>
             <div class="form-group"><label>Combustível (Litros)</label><input type="text" inputmode="numeric" id="a-litros" oninput="this.value = formatarDecimalBR(this.value)"></div>
             <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
@@ -1340,10 +1344,11 @@ function filtrarSugestoes(input, tipo) {
     const termo = input.value.trim().toLowerCase();
     if (!termo) { box.style.display = 'none'; return; }
 
-    let lista = [];
+       let lista = [];
     if (tipo === 'origens') lista = [...new Set(db.rotogramas.map(r => r.origem))];
     else if (tipo === 'destinos') lista = [...new Set(db.rotogramas.map(r => r.destino))];
     else if (tipo === 'clientes') lista = [...new Set(db.rotogramas.map(r => r.cliente))];
+    else if (tipo === 'postos') lista = [...new Set(db.abastecimentos.map(a => a.posto))];
 
     const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const filtrados = lista.filter(item => item && norm(item).startsWith(norm(termo))).slice(0, 8);
@@ -2470,7 +2475,7 @@ async function encerrarContaDefinitivo() {
     localStorage.removeItem('frotaAppDB');
     localStorage.removeItem('frotaUsuarioSalvo');
     localStorage.removeItem('frotaHashLocal');
-    localStorage.removeItem('frotaHashAdmin');
+    
     localStorage.removeItem('frotaPendenteNuvem');
     Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-')) localStorage.removeItem(k); });
     usuarioAtual = null;
@@ -3135,13 +3140,7 @@ document.addEventListener('focusin', (e) => {
         renderizarJornada(); });
 
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', async () => {
-        if (navigator.onLine && 'caches' in window) {
-            try {
-                const keys = await caches.keys();
-                await Promise.all(keys.map(k => caches.delete(k)));
-            } catch (e) {}
-        }
+    window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {
@@ -3155,7 +3154,6 @@ if ('serviceWorker' in navigator) {
         }).catch(err => console.log('Erro SW:', err));
     });
 }
-
 
 // Sincroniza automaticamente assim que o celular recuperar o sinal de internet
 window.addEventListener('online', () => {
