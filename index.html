@@ -730,8 +730,10 @@ async function sairDaConta() {
     document.getElementById('login-email').value = '';
     document.getElementById('login-senha').value = '';
     alertaDocsExibidoNestaSessao = false;
+    sessionStorage.removeItem('frotaAlertaDocsVisto');
     iniciarSessao();
 }
+
 
 async function recuperarSenhaAdmin() {
     if (typeof fecharModalAdmin === 'function') fecharModalAdmin();
@@ -802,7 +804,10 @@ if (sb) {
                 alert('✅ Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
             }
         }
-        else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
+    } else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
+            const veioDeLinkEmail = window.location.hash.includes('access_token') || window.location.search.includes('code=');
+            if (!veioDeLinkEmail) return; // Não entra sozinho ao apenas recarregar (puxar) a página
+
             const anterior = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null');
             if (anterior && anterior.email !== session.user.email) {
                 localStorage.removeItem('frotaAppDB');
@@ -3292,7 +3297,9 @@ function reativarAlertaDoc(id) {
 }
 
 function verificarDocumentosVencendo() {
-    if (!usuarioAtual || alertaDocsExibidoNestaSessao) return;
+    if (alertaDocsExibidoNestaSessao || sessionStorage.getItem('frotaAlertaDocsVisto') === '1') return;
+    if (!db.documentos || db.documentos.length === 0) return;
+        if (!usuarioAtual || alertaDocsExibidoNestaSessao || sessionStorage.getItem('frotaAlertaDocsVisto') === '1') return;
     if (document.getElementById('modal-regras')?.style.display === 'flex') return;
 
     const hoje = new Date();
