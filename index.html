@@ -144,46 +144,100 @@
         </div>
                 <button type="button" class="btn-primary btn-big" onclick="fazerLoginUnificado()">🔓 Entrar / Continuar</button>
         <button type="button" id="btn-login-biometria" class="btn-success btn-big" style="display:none; margin-top:8px;" onclick="entrarComBiometria()">👆 Entrar com Biometria</button>
-        <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%;">🔑 Esqueci minha senha</button>
+        <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%; display:flex; justify-content:center;">🔑 Esqueci minha senha</button>
         <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
     </div>
 </div>
-        <header style="position:relative;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width: 100%;">
-            <h3 style="margin:0; font-size:1.05rem;">🚛 Gestão de Frota <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 6px; border-radius:10px; vertical-align:middle;">☁️ Salvo na Nuvem</span></h3>
-           <div class="menu-engrenagem-wrap no-print admin-only" style="display:none;">
-                <button type="button" class="btn-light" style="padding:3px 7px; font-size:0.95rem; min-height:auto;" onclick="toggleMenuEngrenagem(event)" title="Configurações">⚙️</button>
-              <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
-            <button type="button" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
-            <button type="button" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">👆 Biometria do Aparelho</button>
-            <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
-            <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
-            <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
-            <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
-                    </div>
+<header style="position:relative; padding: 12px 14px;">
+    <!-- LINHA 1: Título + Selo sem quebra + Ícone Admin (Motorista) OU Engrenagem Azul (Admin) no canto superior direito -->
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;">
+        <h3 style="margin:0; font-size:1.05rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>🚛 Gestão de Frota</span>
+            <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 7px; border-radius:10px; white-space:nowrap;">☁️ Salvo na Nuvem</span>
+        </h3>
+
+        <div style="display:flex; align-items:center; flex-shrink:0;">
+            <!-- Botão Admin (somente na tela do motorista, sem texto e maior que o Sair) -->
+            <button type="button" class="driver-only" onclick="alternarModoAdmin()" title="Entrar no Modo Administrador" style="background:none; border:none; padding:0; cursor:pointer; display:inline-flex; align-items:center;">
+                <svg width="42" height="42" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#ea580c" stroke-width="4"/>
+                    <circle cx="25" cy="23" r="6.5" fill="none" stroke="#ea580c" stroke-width="3"/>
+                    <path d="M13 45 C13 36, 37 36, 37 45" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="44" cy="27" r="4.5" fill="none" stroke="#ea580c" stroke-width="2.6"/>
+                    <path d="M44 19 V21 M44 33 V35 M36 27 H38 M50 27 H52 M38.5 21.5 L40 23 M48 31 L49.5 32.5 M49.5 21.5 L48 23 M40 31 L38.5 32.5" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+            </button>
+
+            <!-- Botão Engrenagem Azul Metálico (somente na tela do Admin, no canto superior direito) -->
+            <div class="menu-engrenagem-wrap admin-only" style="display:none;">
+                <button type="button" onclick="toggleMenuEngrenagem(event)" title="Configurações" style="background:none; border:none; padding:0; cursor:pointer; display:inline-flex; align-items:center;">
+                    <svg width="42" height="42" viewBox="0 0 64 64">
+                        <defs>
+                            <radialGradient id="blueGearBg" cx="38%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#bae6fd"/>
+                                <stop offset="45%" stop-color="#0284c7"/>
+                                <stop offset="100%" stop-color="#0c4a6e"/>
+                            </radialGradient>
+                            <linearGradient id="metalRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="50%" stop-color="#94a3b8"/>
+                                <stop offset="100%" stop-color="#e2e8f0"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="32" cy="32" r="30" fill="url(#metalRing)" stroke="#64748b" stroke-width="1.5"/>
+                        <circle cx="32" cy="32" r="24" fill="url(#blueGearBg)" stroke="#0369a1" stroke-width="1.5"/>
+                        <path d="M32 16 L34.5 16 L35.5 20.2 C36.8 20.6 38 21.3 39 22.2 L43.1 20.8 L45.6 25.1 L42.3 28 C42.6 29.3 42.6 30.7 42.3 32 L45.6 34.9 L43.1 39.2 L39 37.8 C38 38.7 36.8 39.4 35.5 39.8 L34.5 44 L29.5 44 L28.5 39.8 C27.2 39.4 26 38.7 25 37.8 L20.9 39.2 L18.4 34.9 L21.7 32 C21.4 30.7 21.4 29.3 21.7 28 L18.4 25.1 L20.9 20.8 L25 22.2 C26 21.3 27.2 20.6 28.5 20.2 L29.5 16 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+                        <circle cx="32" cy="30" r="6" fill="url(#blueGearBg)"/>
+                    </svg>
+                </button>
+                <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">Biometria do Aparelho</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
+                    <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
                 </div>
             </div>
         </div>
-    <div>
-        <div style="display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap;">
-            <small>Veículo:</small>
-            <select id="select-veiculo-ativo" style="padding:4px 8px; font-size:0.85rem; width:auto; font-weight:bold; color:#1e3a8a;" onchange="trocarVeiculoAtivo()"></select>
-            <button type="button" class="btn-light btn-sm admin-only" style="display:none; padding:4px 8px;" onclick="novoVeiculo()">+ Placa</button>
-            <button type="button" class="btn-warning btn-sm admin-only" style="display:none; padding:4px 8px;" onclick="vincularPorPeriodo()">🔗 Vincular</button>
-        </div>
     </div>
-    <div class="header-actions no-print">
-       <button class="btn-success" onclick="abrirModalExportar()">📤 Exportar</button>
-        <button id="btn-toggle-admin" class="btn-light" onclick="alternarModoAdmin()">🔒 Admin</button>
-        <label class="btn-file btn-light admin-only" style="display:none;">📂 Importar
+
+    <!-- LINHA 2: Veículo + Botões Admin alinhados na mesma altura + Sair vermelho na extremidade direita -->
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%; margin-top:6px;">
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <small>Veículo:</small>
+            <select id="select-veiculo-ativo" style="padding:4px 6px; font-size:0.82rem; width:auto; font-weight:bold; color:#1e3a8a;" onchange="trocarVeiculoAtivo()"></select>
+            <button type="button" class="btn-light btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="novoVeiculo()">+ Placa</button>
+            <button type="button" class="btn-warning btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="vincularPorPeriodo()">🔗 Vincular</button>
+            <button type="button" id="btn-toggle-admin" class="btn-warning btn-sm admin-only" style="display:none; padding:5px 8px; font-size:0.78rem;" onclick="alternarModoAdmin()">🔓 Sair Admin</button>
+        </div>
+
+        <button type="button" onclick="sairDaConta()" title="Sair da Conta" style="background:none; border:none; padding:0; cursor:pointer; display:inline-flex; align-items:center; flex-shrink:0;">
+            <svg width="34" height="34" viewBox="0 0 64 64">
+                <defs>
+                    <radialGradient id="redBtn" cx="40%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="#ef4444"/>
+                        <stop offset="70%" stop-color="#b91c1c"/>
+                        <stop offset="100%" stop-color="#7f1d1d"/>
+                    </radialGradient>
+                </defs>
+                <circle cx="32" cy="32" r="30" fill="url(#redBtn)" stroke="#cbd5e1" stroke-width="3.5"/>
+                <path d="M34 20 H22 V44 H34" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M28 32 H44 M39 26 L45 32 L39 38" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- LINHA 3: Ações exclusivas do Administrador -->
+    <div class="header-actions no-print admin-only" style="display:none; width:100%; margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); justify-content:flex-start; gap:6px; flex-wrap:wrap;">
+        <button class="btn-success btn-sm" onclick="abrirModalExportar()">📤 Exportar</button>
+        <label class="btn-file btn-light btn-sm">📂 Importar
             <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
         </label>
-        <button class="btn-light admin-only" style="display:none;" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtd-lixeira">0</span>)</button>
-        <!--<button class="btn-danger admin-only" style="display:none;" onclick="limparBase()">⚠️ Zerar</button>-->
-        
-        <button class="btn-danger" onclick="sairDaConta()">🚪 Sair</button>
+        <button class="btn-light btn-sm" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtd-lixeira">0</span>)</button>
     </div>
 </header>
+
 <nav class="no-print">
     <button class="active" onclick="abrirAba('viagens', this)">🛣️ 1. Viagens</button>
     <button onclick="abrirAba('abastecimentos', this)">⛽ 2. Abastecer</button>
@@ -735,6 +789,18 @@ if (sb) {
                 }
                 alert('✅ Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
             }
+        } else if (event === 'SIGNED_IN' && session?.user && !usuarioAtual) {
+            const anterior = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null');
+            if (anterior && anterior.email !== session.user.email) {
+                localStorage.removeItem('frotaAppDB');
+                localStorage.removeItem('frotaBioCredId');
+                localStorage.removeItem('frotaBioEmail');
+                localStorage.removeItem('frotaPendenteNuvem');
+            }
+            usuarioAtual = session.user;
+            localStorage.setItem('frotaUsuarioSalvo', JSON.stringify({ id: session.user.id, email: session.user.email }));
+            document.getElementById('tela-login').style.display = 'none';
+            await carregarDadosDaNuvem();
         }
     });
 }
@@ -792,6 +858,14 @@ async function fazerLoginUnificado() {
                 return;
             }
             usuarioAtual = data.user;
+                        // Se outro usuário entrou neste aparelho, limpa o cache e a biometria da conta anterior
+            const bioEmailAntigo = (localStorage.getItem('frotaBioEmail') || '').toLowerCase();
+            if (bioEmailAntigo && bioEmailAntigo !== email.toLowerCase()) {
+                localStorage.removeItem('frotaAppDB');
+                localStorage.removeItem('frotaBioCredId');
+                localStorage.removeItem('frotaBioEmail');
+                localStorage.removeItem('frotaPendenteNuvem');
+            }
             localStorage.setItem('frotaUsuarioSalvo', JSON.stringify(usuarioAtual));
             localStorage.setItem('frotaHashLocal', hashDigitado);
             st.innerText = '';
@@ -1015,17 +1089,20 @@ async function alternarModoAdmin() {
         modoAdminAtivo = false;
     }
     
-    document.querySelectorAll('.admin-only').forEach(el => {
+        document.querySelectorAll('.admin-only').forEach(el => {
         if (!modoAdminAtivo) {
             el.style.display = 'none';
         } else {
             el.style.display = el.classList.contains('card') ? 'block' : 'inline-flex';
         }
     });
-    document.querySelectorAll('.driver-only').forEach(el => el.style.display = modoAdminAtivo ? 'none' : 'block');
-        const btn = document.getElementById('btn-toggle-admin');
-    btn.innerText = modoAdminAtivo ? '🔓 Sair Admin' : '🔒 Admin';
-    btn.className = modoAdminAtivo ? 'btn-warning' : 'btn-light';
+    document.querySelectorAll('.driver-only').forEach(el => {
+        if (modoAdminAtivo) {
+            el.style.display = 'none';
+        } else {
+            el.style.display = el.tagName === 'BUTTON' ? 'inline-flex' : 'block';
+        }
+    });
 
     if (!modoAdminAtivo && document.getElementById('comissao')?.classList.contains('active')) {
         const btnViagens = document.querySelector('nav button[onclick*="viagens"]');
@@ -1033,7 +1110,6 @@ async function alternarModoAdmin() {
     }
     renderizarTudo();
 }
-
 
 async function alterarSenhaAdmin() {
     if (!navigator.onLine || !sb) { alert('📴 Conecte-se à internet para alterar a senha Admin.'); return; }
@@ -1650,6 +1726,19 @@ function removerItem(col, id) {
 function abrirLixeira() {
     limparLixeiraExpirada();
     const container = document.getElementById('lista-lixeira-conteudo');
+    
+    // Marca todos os itens atuais como visualizados para zerar o contador de novos
+    let marcouNovo = false;
+    (db.lixeira || []).forEach(e => {
+        if (!e.visto) { e.visto = true;
+            marcouNovo = true; }
+    });
+    if (marcouNovo) {
+        localStorage.setItem('frotaAppDB', JSON.stringify(db));
+        if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = '0';
+        salvarNaNuvem();
+    }
+    
     if (!db.lixeira || db.lixeira.length === 0) {
         container.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px; font-size:0.95rem;">A lixeira está vazia.</p>';
     } else {
@@ -1664,7 +1753,7 @@ function abrirLixeira() {
             else if (entry.colecao === 'macros') detalhe = `<b>Jornada:</b> ${formatarDataBR(it.data)} (${it.ini} às ${it.fim||'aberto'})`;
             else if (entry.colecao === 'documentos') detalhe = `<b>Documento:</b> ${it.nome} (Val: ${formatarDataBR(it.validade)||'Indet.'})`;
             else detalhe = `<b>Rota:</b> ${it.origem} ➔ ${it.destino} (${it.km} km)`;
-
+            
             let htmlAlteracoes = '';
             const itemAtual = (db[entry.colecao] || []).find(x => String(x.id) === String(it.id));
             if (itemAtual && typeof listarDiferencasRegistro === 'function') {
@@ -1675,7 +1764,7 @@ function abrirLixeira() {
                         ${diff}
                     </div>`;
             }
-
+            
             return `<div style="border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:12px; background:#f8fafc;">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem; color:#475569; margin-bottom:6px;">
                     <span><b>${entry.tipoEvento}</b> em ${entry.dataHora}</span>
@@ -1683,11 +1772,33 @@ function abrirLixeira() {
                 </div>
                 <div style="font-size:0.96rem; color:#1e293b; line-height:1.45; margin-bottom:10px;">${detalhe}</div>
                 ${htmlAlteracoes}
-                <button type="button" class="btn-success btn-sm" style="font-size:0.9rem; padding:8px 12px;" onclick="restaurarDaLixeira(${entry.idLixeira})">♻️ Restaurar Registro</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-success btn-sm" style="font-size:0.9rem; padding:8px 12px;" onclick="restaurarDaLixeira(${entry.idLixeira})">♻️ Restaurar Registro</button>
+                    <button type="button" class="btn-danger btn-sm" style="font-size:0.9rem; padding:8px 12px;" onclick="excluirItemLixeira(${entry.idLixeira})">🗑️ Excluir</button>
+                </div>
             </div>`;
         }).join('');
     }
     document.getElementById('modal-lixeira').style.display = 'flex';
+}
+
+function excluirItemLixeira(idLixeira) {
+    if (!confirm('Apagar este item definitivamente da lixeira?')) return;
+    db.lixeira = (db.lixeira || []).filter(e => e.idLixeira !== idLixeira);
+    salvarDB();
+    abrirLixeira();
+}
+
+function esvaziarLixeira() {
+    if (!db.lixeira || db.lixeira.length === 0) {
+        alert('A lixeira já está vazia.');
+        return;
+    }
+    if (!confirm(`⚠️ Deseja apagar DEFINITIVAMENTE todos os ${db.lixeira.length} registro(s) da lixeira?`)) return;
+    db.lixeira = [];
+    salvarDB();
+    abrirLixeira();
+    alert('✅ Lixeira esvaziada com sucesso!');
 }
 
 function listarDiferencasRegistro(antigo, atual, paraAlertaTexto = false) {
@@ -1869,7 +1980,10 @@ const bonus = temMovimento ? (valorBonusViol + valorBonusCerca) : 0;
 
 function renderizarTudo() {
     limparLixeiraExpirada();
-    if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = (db.lixeira || []).length;
+        if (document.getElementById('qtd-lixeira')) {
+        const naoVistos = (db.lixeira || []).filter(e => !e.visto).length;
+        document.getElementById('qtd-lixeira').innerText = naoVistos;
+    }
     if (!db.veiculos) db.veiculos = ['PADRAO'];
 
     const placasReais = db.veiculos.filter(v => v !== 'PADRAO');
@@ -3238,14 +3352,18 @@ function irParaAtualizarDocumento(id) {
         </div>
     </div>
 </div>
-  <!-- Modal da Lixeira de 30 Dias -->
+
+<!-- Modal da Lixeira de 30 Dias -->
 <div id="modal-lixeira" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:12px;">
     <div class="card" style="width:100%; max-width:650px; max-height:85vh; overflow-y:auto; margin:0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
             <h2 style="border:none; margin:0; padding:0;">🗑️ Lixeira & Histórico (30 dias)</h2>
-            <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-lixeira').style.display='none'">Fechar X</button>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-warning btn-sm" onclick="esvaziarLixeira()">🔥 Esvaziar Lixeira</button>
+                <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-lixeira').style.display='none'">Fechar X</button>
+            </div>
         </div>
-        <p style="font-size:0.82rem; color:#475569; margin-top:0;">Itens excluídos ou versões anteriores de registros editados ficam salvos aqui por 30 dias. Restaurar devolve o item sem alterar os dados atuais.</p>
+        <p style="font-size:0.86rem; color:#475569; margin-top:0;">Itens excluídos ou versões anteriores de registros editados ficam salvos aqui por 30 dias.</p>
         <div id="lista-lixeira-conteudo"></div>
     </div>
 </div>
