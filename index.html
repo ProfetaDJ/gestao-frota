@@ -139,15 +139,21 @@
             <label>Sua Senha (mínimo 6 caracteres)</label>
             <div style="position:relative; display:flex; align-items:center;">
                 <input type="password" id="login-senha" placeholder="******" style="padding-right:42px;">
-                <button type="button" onclick="alternarVisibilidadeSenha('login-senha', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
+                <button type="button" onclick="alternarVisibilidadeSenha('login-senha', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; display:inline-flex; align-items:center; cursor:pointer;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
             </div>
         </div>
                 <button type="button" class="btn-primary btn-big" onclick="fazerLoginUnificado()">🔓 Entrar / Continuar</button>
         <button type="button" id="btn-login-biometria" class="btn-success btn-big" style="display:none; margin-top:8px;" onclick="entrarComBiometria()">👆 Entrar com Biometria</button>
         <button type="button" onclick="recuperarSenhaMotorista()" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:0.88rem; margin-top:10px; cursor:pointer; width:100%; display:flex; justify-content:center;">🔑 Esqueci minha senha</button>
-        <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
+               <p id="login-status" style="text-align:center; font-size:0.82rem; color:#dc2626; margin-top:10px; font-weight:600;"></p>
+        <p style="text-align:center; font-size:0.75rem; color:#64748b; margin-top:12px; margin-bottom:0;">
+            Ao criar sua conta ou continuar o acesso, você concorda com o <a href="#" onclick="abrirModalTermos(); return false;" style="color:#2563eb; text-decoration:underline; font-weight:600;">Termo de Uso e Responsabilidade</a>.
+        </p>
     </div>
 </div>
+
 <header style="position:relative; padding: 12px 14px;">
     <!-- LINHA 1: Título + Selo sem quebra + Ícone Admin (Motorista) OU Engrenagem Azul (Admin) no canto superior direito -->
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;">
@@ -196,6 +202,7 @@
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalTermos();">Termo de Uso</button>
                     <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
                 </div>
             </div>
@@ -903,7 +910,7 @@ async function fazerLoginUnificado() {
             await cadastrarBiometriaLocal(email);
         } else {
             st.innerText = '';
-            if (!confirm(`🆕 E-mail ainda não cadastrado:\n${email}\n\nDeseja criar sua conta agora como Primeiro Acesso?`)) return;
+            if (!confirm(`🆕 E-mail ainda não cadastrado:\n${email}\n\nDeseja criar sua conta agora?\n(Ao confirmar, você concorda com o Termo de Uso e Responsabilidade)`)) return;
             
             st.innerText = 'Criando sua conta...';
             const { data, error } = await sb.auth.signUp({
@@ -1068,23 +1075,28 @@ function salvarDB() {
 }
 let modoAdminAtivo = false;
 
+const SVG_OLHO_ABERTO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const SVG_OLHO_FECHADO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
 function alternarVisibilidadeSenha(inputId, btn) {
     const inp = document.getElementById(inputId);
     if (!inp) return;
     const oculto = inp.type === 'password';
     inp.type = oculto ? 'text' : 'password';
-    btn.innerText = oculto ? '🙈' : '👁️';
+    btn.innerHTML = oculto ? SVG_OLHO_FECHADO : SVG_OLHO_ABERTO;
 }
 
 function pedirSenhaOculta(titulo, descricao, mostrarEsqueci = false) {
     return new Promise((resolve) => {
         const modal = document.getElementById('modal-senha-admin');
         const inp = document.getElementById('input-senha-admin');
+        const btnOlho = document.getElementById('btn-olho-admin');
         document.getElementById('titulo-modal-admin').innerText = titulo;
         document.getElementById('desc-modal-admin').innerText = descricao;
         document.getElementById('btn-esqueci-admin').style.display = mostrarEsqueci ? 'block' : 'none';
         inp.value = '';
         inp.type = 'password';
+        if (btnOlho) btnOlho.innerHTML = SVG_OLHO_ABERTO;
         modal.style.display = 'flex';
         setTimeout(() => inp.focus(), 50);
         
@@ -3395,6 +3407,9 @@ function irParaAtualizarDocumento(id) {
     if (btnAbaDocs) abrirAba('documentos', btnAbaDocs);
     editarDocumento(id);
 }
+function abrirModalTermos() {
+    document.getElementById('modal-termos').style.display = 'flex';
+}
 
 </script>
 
@@ -3469,7 +3484,9 @@ function irParaAtualizarDocumento(id) {
         <p id="desc-modal-admin" style="font-size:0.85rem; color:#475569;"></p>
         <div style="position:relative; display:flex; align-items:center; margin-bottom:12px;">
             <input type="password" id="input-senha-admin" placeholder="••••••" style="padding-right:42px;">
-            <button type="button" onclick="alternarVisibilidadeSenha('input-senha-admin', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; font-size:1.1rem; cursor:pointer;">👁️</button>
+            <button type="button" id="btn-olho-admin" onclick="alternarVisibilidadeSenha('input-senha-admin', this)" style="position:absolute; right:6px; background:none; border:none; padding:6px; display:inline-flex; align-items:center; cursor:pointer;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
         </div>
         <div style="display:flex; gap:8px;">
             <button type="button" id="btn-confirmar-admin" class="btn-primary" style="flex:1; justify-content:center;">✅ Confirmar</button>
@@ -3565,6 +3582,23 @@ function irParaAtualizarDocumento(id) {
         <div id="lista-hist-import" style="flex:1; overflow-y:auto; padding:4px 2px;"></div>
     </div>
 </div>
-
+<!-- Modal Termo de Uso e Responsabilidade -->
+<div id="modal-termos" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:9999; align-items:center; justify-content:center; padding:14px;">
+    <div class="card" style="width:100%; max-width:520px; max-height:85vh; margin:0; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="flex-shrink:0; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+            <h2 style="margin:0; border:none; padding:0; font-size:1.05rem;">📜 Termo de Uso e Responsabilidade</h2>
+            <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-termos').style.display='none'">Fechar X</button>
+        </div>
+        <div style="flex:1; overflow-y:auto; padding:10px 4px; font-size:0.86rem; line-height:1.55; color:#334155;">
+            <p><b>1. Finalidade:</b> Ferramenta auxiliar de apontamento operacional e simulação de comissões. Não substitui documentos fiscais, tacógrafo ou ponto eletrônico oficial.</p>
+            <p><b>2. Veracidade dos Dados:</b> O operador é responsável pela exatidão dos lançamentos manuais, planilhas importadas e parâmetros cadastrados.</p>
+            <p><b>3. Senhas e Biometria:</b> O acesso é pessoal. Utilize o botão <b>Sair</b> em aparelhos compartilhados. A biometria utiliza apenas a segurança nativa do próprio celular.</p>
+            <p><b>4. Modo Offline e Backups:</b> Não limpe os dados do navegador enquanto houver lançamentos pendentes de envio (<i>status Offline</i>). Recomenda-se exportar backups periódicos em Excel.</p>
+            <p><b>5. Direção Segura:</b> Nunca utilize o aplicativo com o veículo em movimento. Faça os lançamentos apenas com o veículo estacionado em local seguro (CTB).</p>
+            <p><b>6. Privacidade e Exclusão:</b> Seus dados são exclusivos da sua conta. Ao acionar <i>Encerrar Conta</i>, uma cópia em Excel é baixada e todos os registros do servidor são apagados.</p>
+        </div>
+        <button type="button" class="btn-primary btn-big" style="margin-top:8px;" onclick="document.getElementById('modal-termos').style.display='none'">✅ Li e Estou Ciente</button>
+    </div>
+</div>
 </body>
 </html>
