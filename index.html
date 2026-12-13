@@ -131,6 +131,24 @@
     color: #1e3a8a;
     font-weight: 700;
 }
+details summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+details summary::-webkit-details-marker {
+    display: none;
+}
+details summary::after {
+    content: '▼';
+    font-size: 0.78rem;
+    color: #1e3a8a;
+    margin-left: 8px;
+}
+details[open] > summary::after {
+    content: '▲';
+}
 
     </style>
 </head>
@@ -267,28 +285,32 @@
 <div class="container">
     <!-- ABA 1: VIAGENS -->
     <div id="viagens" class="tab-content active">
-        <div class="card no-print">
-            <h2>Registrar Nova Viagem / Trecho</h2>
-            <input type="hidden" id="v-edit-id" value="">
-            <div class="grid-form">
-                <div class="form-group"><label>Data/Hora Saída</label><input type="datetime-local" id="v-data-saida"></div>
-                <div class="form-group autocomplete-box"><label>Cidade Origem</label><input type="text" id="v-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-origem" class="autocomplete-list"></div></div>
-                <div class="form-group autocomplete-box"><label>Cidade Destino</label><input type="text" id="v-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-destino" class="autocomplete-list"></div></div>
-                <div class="form-group autocomplete-box"><label>Cliente</label><input type="text" id="v-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes'); buscarRotograma()" onblur="this.value = padronizarTexto(this.value); buscarRotograma()">
-                <div id="sug-v-cliente" class="autocomplete-list"></div></div>
-                <div class="form-group"><label>Empresa (Carregamento)</label><input type="text" id="v-empresa"></div>
-                <div class="form-group"><label>Km Saída</label><input type="text" inputmode="numeric" id="v-km-saida" oninput="this.value = formatarMilhar(this.value)"></div>
-                <div class="form-group"><label>Km Chegada (Vazio = em aberto)</label><input type="text" inputmode="numeric" id="v-km-chegada" oninput="this.value = formatarMilhar(this.value)"></div>
-                <div class="form-group"><label>Data/Hora Chegada</label><input type="datetime-local" id="v-data-chegada"></div>
-                <div class="form-group"><label>CTRC / NF (Vazio = sem carga)</label><input type="text" inputmode="text" id="v-ctrc" placeholder="Ex: 12345 / 239" oninput="this.value = limparCTRC(this.value); buscarRotograma()"></div>
-            <div class="form-group"><label>Valor Frete (R$)</label><input type="text" inputmode="numeric" id="v-frete" oninput="this.value = formatarDecimalBR(this.value)"></div>
-            <div class="form-group"><label>Imposto CT-e (R$)</label><input type="text" inputmode="numeric" id="v-imposto" oninput="this.value = formatarDecimalBR(this.value)"></div>
-            <div class="form-group"><label>Km Rotograma (Editável)</label><input type="text" inputmode="numeric" id="v-rotograma" oninput="this.value = formatarMilhar(this.value)"></div>
-            <div class="form-group"><label>Violações Vel. / Freada</label><input type="number" id="v-violacoes" value="0" min="0"></div>
-            <div class="form-group"><label>Violações Cerca Eletr.</label><input type="number" id="v-cerca" value="0" min="0"></div>
-            </div>
-            <button id="btn-salvar-viagem" class="btn-primary btn-big" onclick="adicionarViagem()">✅ Salvar Viagem</button>
-            <button id="btn-cancelar-viagem" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoViagem()">❌ Cancelar Edição</button></div>
+                <div class="card no-print">
+            <details id="det-cad-viagem" open style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    🛣️ Registrar Nova Viagem / Trecho
+                </summary>
+                <input type="hidden" id="v-edit-id" value="">
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Data/Hora Saída</label><input type="datetime-local" id="v-data-saida"></div>
+                    <div class="form-group autocomplete-box"><label>Cidade Origem</label><input type="text" id="v-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-origem" class="autocomplete-list"></div></div>
+                    <div class="form-group autocomplete-box"><label>Cidade Destino</label><input type="text" id="v-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-destino" class="autocomplete-list"></div></div>
+                    <div class="form-group autocomplete-box"><label>Cliente</label><input type="text" id="v-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes'); buscarRotograma()" onblur="this.value = padronizarTexto(this.value); buscarRotograma()"><div id="sug-v-cliente" class="autocomplete-list"></div></div>
+                    <div class="form-group"><label>Empresa (Carregamento)</label><input type="text" id="v-empresa"></div>
+                    <div class="form-group"><label>Km Saída</label><input type="text" inputmode="numeric" id="v-km-saida" oninput="this.value = formatarMilhar(this.value)"></div>
+                    <div class="form-group"><label>Km Chegada (Vazio = em aberto)</label><input type="text" inputmode="numeric" id="v-km-chegada" oninput="this.value = formatarMilhar(this.value)"></div>
+                    <div class="form-group"><label>Data/Hora Chegada</label><input type="datetime-local" id="v-data-chegada"></div>
+                    <div class="form-group"><label>CTRC / NF (Vazio = sem carga)</label><input type="text" inputmode="text" id="v-ctrc" placeholder="Ex: 12345 / 239" oninput="this.value = limparCTRC(this.value); buscarRotograma()"></div>
+                    <div class="form-group"><label>Valor Frete (R$)</label><input type="text" inputmode="numeric" id="v-frete" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                    <div class="form-group"><label>Imposto CT-e (R$)</label><input type="text" inputmode="numeric" id="v-imposto" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                    <div class="form-group"><label>Km Rotograma (Editável)</label><input type="text" inputmode="numeric" id="v-rotograma" oninput="this.value = formatarMilhar(this.value)"></div>
+                    <div class="form-group"><label>Violações Vel. / Freada</label><input type="number" id="v-violacoes" value="0" min="0"></div>
+                    <div class="form-group"><label>Violações Cerca Eletr.</label><input type="number" id="v-cerca" value="0" min="0"></div>
+                </div>
+                <button id="btn-salvar-viagem" class="btn-primary btn-big" onclick="adicionarViagem()">✅ Salvar Viagem</button>
+                <button id="btn-cancelar-viagem" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoViagem()">❌ Cancelar Edição</button>
+            </details>
+        </div>
             <div class="card">
             <h2>Histórico de Viagens</h2>
             <div class="table-responsive">
@@ -302,24 +324,29 @@
 
     <!-- ABA 2: ABASTECIMENTOS -->
     <div id="abastecimentos" class="tab-content">
-        <div class="card no-print">
-            <h2>Lançar Abastecimento</h2>
-            <input type="hidden" id="a-edit-id" value="">
-            <div class="grid-form">
-                <div class="form-group"><label>Data</label><input type="date" id="a-data"></div>
-                <div class="form-group autocomplete-box">
-    <label>Posto / Garagem</label>
-    <input type="text" id="a-posto" autocomplete="off" oninput="filtrarSugestoes(this, 'postos')">
-    <div id="sug-a-posto" class="autocomplete-list"></div>
-</div>
-                <div class="form-group"><label>Odômetro (Km)</label><input type="text" inputmode="numeric" id="a-km" oninput="this.value = formatarMilhar(this.value)"></div>
-            <div class="form-group"><label>Combustível (Litros)</label><input type="text" inputmode="numeric" id="a-litros" oninput="this.value = formatarDecimalBR(this.value)"></div>
-            <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
-            <div class="form-group"><label>Valor Total (R$)</label><input type="text" inputmode="numeric" id="a-valor" oninput="this.value = formatarDecimalBR(this.value)"></div>
-            </div>
-            <button id="btn-salvar-abast" class="btn-primary btn-big" onclick="adicionarAbastecimento()">⛽ Salvar Abastecimento</button>
-            <button id="btn-cancelar-abast" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoAbast()">❌ Cancelar Edição</button>
+                       <div class="card no-print">
+            <details id="det-cad-abast" open style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
+                    ⛽ Lançar Abastecimento
+                </summary>
+                <input type="hidden" id="a-edit-id" value="">
+                <div class="grid-form" style="margin-top:10px;">
+                    <div class="form-group"><label>Data</label><input type="date" id="a-data"></div>
+                    <div class="form-group autocomplete-box">
+                        <label>Posto / Garagem</label>
+                        <input type="text" id="a-posto" autocomplete="off" oninput="filtrarSugestoes(this, 'postos')">
+                        <div id="sug-a-posto" class="autocomplete-list"></div>
+                    </div>
+                    <div class="form-group"><label>Odômetro (Km)</label><input type="text" inputmode="numeric" id="a-km" oninput="this.value = formatarMilhar(this.value)"></div>
+                    <div class="form-group"><label>Combustível (Litros)</label><input type="text" inputmode="numeric" id="a-litros" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                    <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                    <div class="form-group"><label>Valor Total (R$)</label><input type="text" inputmode="numeric" id="a-valor" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                </div>
+                <button id="btn-salvar-abast" class="btn-primary btn-big" onclick="adicionarAbastecimento()">⛽ Salvar Abastecimento</button>
+                <button id="btn-cancelar-abast" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoAbast()">❌ Cancelar Edição</button>
+            </details>
         </div>
+
         <div class="card">
             <h2>Histórico de Abastecimentos</h2>
             <div class="table-responsive">
@@ -410,25 +437,24 @@
 
     <!-- ABA 4: DIÁRIAS -->
     <div id="diarias" class="tab-content">
-                <div class="card no-print">
+                       <div class="card no-print">
             <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
                 <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
-                    ➕ Marcar Diária do Dia
+                    🍽️ Marcar Diária do Dia
                 </summary>
                 <input type="hidden" id="d-edit-id" value="">
                 <div class="grid-form" style="align-items: end; margin-top:10px;">
                     <div class="form-group"><label>Data</label><input type="date" id="d-data"></div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <label class="check-btn"><input type="checkbox" id="d-almoco" checked> Almoço</label>
-                        <label class="check-btn"><input type="checkbox" id="d-janta" checked> Janta</label>
-                        <label class="check-btn"><input type="checkbox" id="d-pernoite" checked> Pernoite</label>
+                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px;">
+                        <label class="check-btn" style="justify-content:center; padding:8px 4px; font-size:0.84rem;"><input type="checkbox" id="d-almoco" checked> Almoço</label>
+                        <label class="check-btn" style="justify-content:center; padding:8px 4px; font-size:0.84rem;"><input type="checkbox" id="d-janta" checked> Janta</label>
+                        <label class="check-btn" style="justify-content:center; padding:8px 4px; font-size:0.84rem;"><input type="checkbox" id="d-pernoite" checked> Pernoite</label>
                     </div>
-                    <button id="btn-salvar-diaria" class="btn-primary" onclick="adicionarDiaria()">➕ Lançar Diária</button>
-                    <button id="btn-cancelar-diaria" type="button" class="btn-danger" style="display:none;" onclick="cancelarEdicaoDiaria()">❌ Cancelar</button>
+                    <button id="btn-salvar-diaria" class="btn-primary" style="justify-content:center;" onclick="adicionarDiaria()">➕ Lançar Diária</button>
+                    <button id="btn-cancelar-diaria" type="button" class="btn-danger" style="display:none; justify-content:center;" onclick="cancelarEdicaoDiaria()">❌ Cancelar</button>
                 </div>
             </details>
         </div>
-
         <div class="card">
             <h2>Histórico de Diárias</h2>
             <details class="no-print" style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc; margin-bottom:10px;">
@@ -615,17 +641,10 @@ if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.
 }
 
 const MACROS_PADRAO = [
-        { nome: 'Início de jornada', tipo: 'descanso' },
-        { nome: 'Reinício', tipo: 'trabalho' },
-        { nome: 'Parada', tipo: 'descanso' },
-        { nome: 'Refeição', tipo: 'descanso' },
-        { nome: 'Fim de Jornada', tipo: 'descanso' },
-        { nome: 'Pernoite', tipo: 'descanso' },
-        { nome: 'Início de Carregamento', tipo: 'espera' },
-        { nome: 'Início de descarga', tipo: 'espera' },
-        { nome: 'Aguardando Carregamento', tipo: 'espera' },
-        { nome: 'Aguardando Descarga', tipo: 'espera' }
-    ];
+    { nome: 'Início Direção', tipo: 'trabalho' },
+    { nome: 'Parada / Descanso', tipo: 'descanso' },
+    { nome: 'Aguardando / Espera', tipo: 'espera' }
+];
     async function gerarHashLocal(texto) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1291,6 +1310,11 @@ async function alternarModoAdmin() {
         const btnViagens = document.querySelector('nav button[onclick*="viagens"]');
         if (btnViagens) abrirAba('viagens', btnViagens);
     }
+        const detViagem = document.getElementById('det-cad-viagem');
+    const detAbast = document.getElementById('det-cad-abast');
+    if (detViagem) modoAdminAtivo ? detViagem.removeAttribute('open') : detViagem.setAttribute('open', 'true');
+    if (detAbast) modoAdminAtivo ? detAbast.removeAttribute('open') : detAbast.setAttribute('open', 'true');
+
     renderizarTudo();
 }
 
@@ -1662,6 +1686,7 @@ function editarViagem(id) {
     const btn = document.getElementById('btn-salvar-viagem'); btn.innerText = '💾 Atualizar Viagem'; btn.className = 'btn-warning btn-big';
     document.getElementById('btn-cancelar-viagem').style.display = 'inline-flex';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('det-cad-viagem')?.setAttribute('open', 'true');
 }
 function cancelarEdicaoViagem() {
     document.getElementById('v-violacoes').value = '0';
@@ -1755,6 +1780,7 @@ function editarAbastecimento(id) {
     document.getElementById('a-valor').value = a.valor ? formatarDecimalBR(Math.round(a.valor * 100)) : '';
     const btn = document.getElementById('btn-salvar-abast'); btn.innerText = '💾 Atualizar Abastecimento'; btn.className = 'btn-warning btn-big';
     document.getElementById('btn-cancelar-abast').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('det-cad-abast')?.setAttribute('open', 'true');
 }
 function cancelarEdicaoAbast() {
     ['a-edit-id','a-posto','a-km','a-litros','a-arla','a-valor'].forEach(id => document.getElementById(id).value = '');
