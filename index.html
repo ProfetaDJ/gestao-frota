@@ -186,7 +186,7 @@ details[open] > summary::after {
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;">
         <h3 style="margin:0; font-size:1.05rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span>🚛 Gestão de Frota</span>
-            <span id="status-nuvem" onclick="carregarDadosDaNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 7px; border-radius:10px; white-space:nowrap;">☁️ Salvo na Nuvem</span>
+           <span id="status-nuvem" onclick="sincronizarManualNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 7px; border-radius:10px; white-space:nowrap;">☁️ Salvo na Nuvem</span>
         </h3>
 
         <div style="display:flex; align-items:center; flex-shrink:0;">
@@ -1025,11 +1025,23 @@ async function recuperarSenhaMotorista() {
         st.innerText = '📩 Link enviado! Verifique seu e-mail (e a caixa de Spam) para criar uma nova senha.';
     }
 }
+
+async function sincronizarManualNuvem() {
+    if (!sb || !usuarioAtual) return;
+    if (!navigator.onLine) {
+        alert('📴 Sem internet no momento. Seus dados continuam salvos no aparelho.');
+        return;
+    }
+    if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
+        await salvarNaNuvem(true);
+    } else {
+        await carregarDadosDaNuvem();
+    }
+}
+
 async function carregarDadosDaNuvem() {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
-
-    desativarModoAdminVisual();
 
     const emailSalvo = JSON.parse(localStorage.getItem('frotaUsuarioSalvo') || 'null')?.email?.toLowerCase() || '';
     if (emailSalvo && emailSalvo !== usuarioAtual.email.toLowerCase()) {
