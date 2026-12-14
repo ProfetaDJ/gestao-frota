@@ -295,7 +295,7 @@ details[open] > summary::after {
                     <div class="form-group autocomplete-box"><label>Cidade Origem</label><input type="text" id="v-origem" autocomplete="off" oninput="filtrarSugestoes(this, 'origens'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-origem" class="autocomplete-list"></div></div>
                     <div class="form-group autocomplete-box"><label>Cidade Destino</label><input type="text" id="v-destino" autocomplete="off" oninput="filtrarSugestoes(this, 'destinos'); buscarRotograma()" onblur="this.value = padronizarCidadeUF(this.value); buscarRotograma()"><div id="sug-v-destino" class="autocomplete-list"></div></div>
                     <div class="form-group autocomplete-box"><label>Cliente</label><input type="text" id="v-cliente" autocomplete="off" oninput="filtrarSugestoes(this, 'clientes'); buscarRotograma()" onblur="this.value = padronizarTexto(this.value); buscarRotograma()"><div id="sug-v-cliente" class="autocomplete-list"></div></div>
-                    <div class="form-group"><label>Empresa (Carregamento)</label><input type="text" id="v-empresa"></div>
+                    <div class="form-group"><label>Local de Início de Viagem</label><input type="text" id="v-empresa"></div>
                     <div class="form-group"><label>Km Saída</label><input type="text" inputmode="numeric" id="v-km-saida" oninput="this.value = formatarMilhar(this.value)"></div>
                     <div class="form-group"><label>Km Chegada (Vazio = em aberto)</label><input type="text" inputmode="numeric" id="v-km-chegada" oninput="this.value = formatarMilhar(this.value)"></div>
                     <div class="form-group"><label>Data/Hora Chegada</label><input type="datetime-local" id="v-data-chegada"></div>
@@ -1040,11 +1040,10 @@ async function carregarDadosDaNuvem() {
         renderizarTudo();
     }
 
-    // 1. SE HOUVER QUALQUER LANÇAMENTO PENDENTE OFFLINE, SOBE PARA A NUVEM PRIMEIRO (NUNCA SOBRESCREVE)
-    const temDadosLocais = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0 || (db.diarias?.length || 0) > 0 || (db.documentos?.length || 0) > 0 || (db.jornada?.eventos?.length || 0) > 0;
-    if (localStorage.getItem('frotaPendenteNuvem') === 'true' && temDadosLocais) {
+    // 1. SE HOUVER QUALQUER ALTERAÇÃO PENDENTE OFFLINE (INCLUSIVE LIXEIRA ESVAZIADA), SOBE PARA A NUVEM PRIMEIRO
+    if (localStorage.getItem('frotaPendenteNuvem') === 'true') {
         if (navigator.onLine) {
-            await salvarNaNuvem();
+            await salvarNaNuvem(true);
             renderizarTudo();
             verificarDocumentosVencendo();
         } else {
@@ -1096,8 +1095,14 @@ async function salvarNaNuvem(forcarVazio = false) {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
 
-    // Proteção: impede que uma tela vazia sobrescreva dados reais na nuvem sem querer
-    const temDados = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0 || (db.diarias?.length || 0) > 0 || (db.documentos?.length || 0) > 0;
+    // Proteção: impede que uma tela vazia sobrescreva dados reais na nuvem sem autorização explícita
+    const temDados = (db.viagens?.length || 0) > 0 ||
+                     (db.abastecimentos?.length || 0) > 0 ||
+                     (db.rotogramas?.length || 0) > 0 ||
+                     (db.diarias?.length || 0) > 0 ||
+                     (db.documentos?.length || 0) > 0 ||
+                     (db.jornada?.eventos?.length || 0) > 0 ||
+                     (db.lixeira?.length || 0) > 0;
     if (!temDados && !forcarVazio) return;
 
     localStorage.setItem('frotaPendenteNuvem', 'true');
@@ -1130,8 +1135,9 @@ function salvarDB() {
     localStorage.setItem('frotaAppDB', JSON.stringify(db));
     registrarBackupDiarioLocal();
     renderizarTudo();
-    salvarNaNuvem();
+    salvarNaNuvem(true);
 }
+
 function registrarBackupDiarioLocal() {
     if (!usuarioAtual) return;
     const temDados = (db.viagens?.length || 0) > 0 || (db.abastecimentos?.length || 0) > 0 || (db.rotogramas?.length || 0) > 0;
