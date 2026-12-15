@@ -149,6 +149,13 @@ details summary::after {
 details[open] > summary::after {
     content: '▲';
 }
+.chk-lote { width: 17px; height: 17px; cursor: pointer; accent-color: #2563eb; margin: 0; }
+.barra-lote {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 8px; flex-wrap: wrap;
+}
+.barra-lote span { font-size: 0.85rem; font-weight: 700; color: #1e3a8a; }
 
     </style>
 </head>
@@ -282,6 +289,7 @@ details[open] > summary::after {
     <button onclick="abrirAba('rotogramas', this)">⚙️ Rotas</button>
 </nav>
 <div class="container">
+    
     <!-- ABA 1: VIAGENS -->
     <div id="viagens" class="tab-content active">
                 <div class="card no-print">
@@ -312,12 +320,23 @@ details[open] > summary::after {
         </div>
             <div class="card">
             <h2>Histórico de Viagens</h2>
-            <div class="table-responsive">
-                <table id="tabela-viagens">
-                    <thead><tr><th>Saída</th><th>Origem ➔ Destino</th><th>Cliente</th><th>CTRC/NF</th><th>Km Real</th><th>Rotog.</th><th>Frete</th><th class="no-print">Ação</th></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+<div id="barra-lote-viagens" class="barra-lote no-print">
+    <span><b id="qtd-sel-viagens">0</b> selecionado(s)</span>
+    <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('viagens')">🗑️ Excluir Selecionados</button>
+</div>
+<div class="table-responsive">
+    <table id="tabela-viagens">
+        <thead>
+            <tr>
+                <th class="admin-only no-print" style="display:none; width:30px;">
+                    <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('viagens', this.checked)">
+                </th>
+                <th>Saída</th><th>Origem ➔ Destino</th><th>Cliente</th><th>CTRC/NF</th><th>Km Real</th><th>Rotog.</th><th>Frete</th><th class="no-print">Ação</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
         </div>
     </div>
 
@@ -348,12 +367,23 @@ details[open] > summary::after {
 
         <div class="card">
             <h2>Histórico de Abastecimentos</h2>
-            <div class="table-responsive">
-                <table id="tabela-abastecimentos">
-                    <thead><tr><th>Data</th><th>Posto</th><th>Km</th><th>Diesel (L)</th><th>Arla (L)</th><th>Total (R$)</th><th class="no-print">Ação</th></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+<div id="barra-lote-abastecimentos" class="barra-lote no-print">
+    <span><b id="qtd-sel-abastecimentos">0</b> selecionado(s)</span>
+    <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('abastecimentos')">🗑️ Excluir Selecionados</button>
+</div>
+<div class="table-responsive">
+    <table id="tabela-abastecimentos">
+        <thead>
+            <tr>
+                <th class="admin-only no-print" style="display:none; width:30px;">
+                    <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('abastecimentos', this.checked)">
+                </th>
+                <th>Data</th><th>Posto</th><th>Km</th><th>Diesel (L)</th><th>Arla (L)</th><th>Total (R$)</th><th class="no-print">Ação</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
         </div>
     </div>
 
@@ -425,18 +455,30 @@ details[open] > summary::after {
 
         <div class="card">
             <h2>📋 Linha do Tempo das Macros</h2>
-            <div class="table-responsive">
-                <table id="tabela-jornada-eventos">
-                    <thead><tr><th>Data/Hora</th><th>Macro</th><th>Categoria</th><th>Duração</th><th class="no-print">Ação</th></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+<div id="barra-lote-jornada" class="barra-lote no-print">
+    <span><b id="qtd-sel-jornada">0</b> selecionado(s)</span>
+    <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('jornada')">🗑️ Excluir Selecionados</button>
+</div>
+<div class="table-responsive">
+    <table id="tabela-jornada-eventos">
+        <thead>
+            <tr>
+                <th class="admin-only no-print" style="display:none; width:30px;">
+                    <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('jornada', this.checked)">
+                </th>
+                <th>Data/Hora</th><th>Macro</th><th>Categoria</th><th>Duração</th><th class="no-print">Ação</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
         </div>
     </div>
 
     <!-- ABA 4: DIÁRIAS -->
     <div id="diarias" class="tab-content">
-                       <div class="card no-print">
+    <div class="card no-print">
             <details style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
                 <summary style="cursor:pointer; font-weight:700; font-size:0.95rem; color:#1e3a8a;">
                     🍽️ Marcar Diária do Dia
@@ -454,7 +496,7 @@ details[open] > summary::after {
                 </div>
             </details>
         </div>
-        <div class="card">
+                <div class="card">
             <h2>Histórico de Diárias</h2>
             <details class="no-print" style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc; margin-bottom:10px;">
                 <summary style="cursor:pointer; font-weight:700; font-size:0.9rem; color:#1e3a8a;">
@@ -466,9 +508,20 @@ details[open] > summary::after {
                     <button type="button" class="btn-light btn-sm" style="border:1px solid #cbd5e1;" onclick="document.getElementById('d-filtro-ini').value=''; document.getElementById('d-filtro-fim').value=''; renderizarTudo();">🔄 Limpar Filtro</button>
                 </div>
             </details>
+            <div id="barra-lote-diarias" class="barra-lote no-print">
+                <span><b id="qtd-sel-diarias">0</b> selecionado(s)</span>
+                <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('diarias')">🗑️ Excluir Selecionados</button>
+            </div>
             <div class="table-responsive">
                 <table id="tabela-diarias">
-                    <thead><tr><th>Data</th><th>Almoço</th><th>Janta</th><th>Pernoite</th><th>Total</th><th class="no-print">Ação</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th class="admin-only no-print" style="display:none; width:30px;">
+                                <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('diarias', this.checked)">
+                            </th>
+                            <th>Data</th><th>Almoço</th><th>Janta</th><th>Pernoite</th><th>Total</th><th class="no-print">Ação</th>
+                        </tr>
+                    </thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -508,12 +561,23 @@ details[open] > summary::after {
         </div>
         <div class="card">
             <h2>Vencimentos (Ordenados por Urgência)</h2>
-            <div class="table-responsive">
-                <table id="tabela-documentos">
-                    <thead><tr><th>Documento</th><th>Emissão</th><th>Validade</th><th>Status</th><th class="no-print">Ação</th></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+<div id="barra-lote-documentos" class="barra-lote no-print">
+    <span><b id="qtd-sel-documentos">0</b> selecionado(s)</span>
+    <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('documentos')">🗑️ Excluir Selecionados</button>
+</div>
+<div class="table-responsive">
+    <table id="tabela-documentos">
+        <thead>
+            <tr>
+                <th class="admin-only no-print" style="display:none; width:30px;">
+                    <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('documentos', this.checked)">
+                </th>
+                <th>Documento</th><th>Emissão</th><th>Validade</th><th>Status</th><th class="no-print">Ação</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
         </div>
     </div>
 
@@ -614,12 +678,23 @@ details[open] > summary::after {
                     <option value="ESTIMADAS">⚠️ Apenas Estimadas (Atualizar Km)</option>
                 </select>
             </div>
-            <div class="table-responsive">
-                <table id="tabela-rotogramas">
-                    <thead><tr><th>Origem</th><th>Destino</th><th>Cliente</th><th>Distância</th><th class="no-print">Ação</th></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+           <div id="barra-lote-rotogramas" class="barra-lote no-print">
+    <span><b id="qtd-sel-rotogramas">0</b> selecionado(s)</span>
+    <button type="button" class="btn-danger btn-sm" onclick="excluirLoteTabela('rotogramas')">🗑️ Excluir Selecionados</button>
+</div>
+<div class="table-responsive">
+    <table id="tabela-rotogramas">
+        <thead>
+            <tr>
+                <th class="admin-only no-print" style="display:none; width:30px;">
+                    <input type="checkbox" class="chk-lote" onchange="toggleTodosTabela('rotogramas', this.checked)">
+                </th>
+                <th>Origem</th><th>Destino</th><th>Cliente</th><th>Distância</th><th class="no-print">Ação</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
         </div>
     </div>
 </div>
@@ -1103,11 +1178,13 @@ async function carregarDadosDaNuvem() {
     }
 }
 
+let salvandoNuvemEmAndamento = false;
+let novoEnvioNuvemSolicitado = false;
+
 async function salvarNaNuvem(forcarVazio = false) {
     if (!sb || !usuarioAtual) return;
     const badge = document.getElementById('status-nuvem');
 
-    // Proteção: impede que uma tela vazia sobrescreva dados reais na nuvem sem autorização explícita
     const temDados = (db.viagens?.length || 0) > 0 ||
                      (db.abastecimentos?.length || 0) > 0 ||
                      (db.rotogramas?.length || 0) > 0 ||
@@ -1124,7 +1201,15 @@ async function salvarNaNuvem(forcarVazio = false) {
         return;
     }
 
+    if (salvandoNuvemEmAndamento) {
+        novoEnvioNuvemSolicitado = true;
+        return;
+    }
+
+    salvandoNuvemEmAndamento = true;
+    novoEnvioNuvemSolicitado = false;
     badge.innerText = '⏳ Salvando...'; badge.style.background = '#d97706';
+
     try {
         const { error } = await sb.from('frota_backups').upsert({
             user_id: usuarioAtual.id,
@@ -1134,12 +1219,17 @@ async function salvarNaNuvem(forcarVazio = false) {
 
         if (error) {
             badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
-        } else {
+        } else if (!novoEnvioNuvemSolicitado) {
             localStorage.removeItem('frotaPendenteNuvem');
             badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
         }
     } catch (err) {
         badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+    } finally {
+        salvandoNuvemEmAndamento = false;
+        if (novoEnvioNuvemSolicitado) {
+            salvarNaNuvem(true);
+        }
     }
 }
 
@@ -2015,6 +2105,118 @@ function removerItem(col, id) {
     db[col] = db[col].filter(i => String(i.id) !== String(id));
     salvarDB();
 }
+function toggleTodosTabela(col, marcado) {
+    document.querySelectorAll(`.chk-item-${col}`).forEach(chk => chk.checked = marcado);
+    atualizarBarraLote(col);
+}
+
+function atualizarBarraLote(col) {
+    const selecionados = document.querySelectorAll(`.chk-item-${col}:checked`).length;
+    const barra = document.getElementById(`barra-lote-${col}`);
+    const span = document.getElementById(`qtd-sel-${col}`);
+    if (span) span.innerText = selecionados;
+    if (barra) barra.style.display = (modoAdminAtivo && selecionados > 0) ? 'flex' : 'none';
+}
+
+function excluirLoteTabela(col) {
+    const ids = Array.from(document.querySelectorAll(`.chk-item-${col}:checked`)).map(c => c.value);
+    if (ids.length === 0) return;
+    if (!confirm(`⚠️ ATENÇÃO!\n\nDeseja mover ${ids.length} registro(s) selecionado(s) para a Lixeira?`)) return;
+
+    if (!db.lixeira) db.lixeira = [];
+    const agora = Date.now();
+    const dtStr = new Date().toLocaleString('pt-BR');
+    const idSet = new Set(ids.map(String));
+
+    if (col === 'jornada') {
+        const j = carregarJornadaDB();
+        (j.eventos || []).forEach(item => {
+            if (idSet.has(String(item.id))) {
+                db.lixeira.push({
+                    idLixeira: agora + Math.floor(Math.random() * 100000),
+                    timestamp: agora, dataHora: dtStr, tipoEvento: 'EXCLUÍDO (Lote)',
+                    colecao: 'jornada', item: JSON.parse(JSON.stringify(item))
+                });
+            }
+        });
+        j.eventos = (j.eventos || []).filter(e => !idSet.has(String(e.id)));
+        db.jornada = j;
+    } else {
+        (db[col] || []).forEach(item => {
+            if (idSet.has(String(item.id))) {
+                db.lixeira.push({
+                    idLixeira: agora + Math.floor(Math.random() * 100000),
+                    timestamp: agora, dataHora: dtStr, tipoEvento: 'EXCLUÍDO (Lote)',
+                    colecao: col, item: JSON.parse(JSON.stringify(item))
+                });
+            }
+        });
+        db[col] = (db[col] || []).filter(i => !idSet.has(String(i.id)));
+    }
+
+    const chkHeader = document.querySelector(`#barra-lote-${col}`)?.parentElement?.querySelector('thead .chk-lote');
+    if (chkHeader) chkHeader.checked = false;
+    atualizarBarraLote(col);
+    salvarDB();
+}
+
+function toggleTodosLixeira(marcado) {
+    document.querySelectorAll('.chk-item-lixeira').forEach(chk => chk.checked = marcado);
+    atualizarBarraLoteLixeira();
+}
+
+function atualizarBarraLoteLixeira() {
+    const qtd = document.querySelectorAll('.chk-item-lixeira:checked').length;
+    const span = document.getElementById('qtd-sel-lixeira');
+    if (span) span.innerText = qtd;
+}
+
+function restaurarLoteLixeira() {
+    const idsLix = Array.from(document.querySelectorAll('.chk-item-lixeira:checked')).map(c => Number(c.value));
+    if (idsLix.length === 0) { alert('Selecione pelo menos 1 item na lixeira para restaurar.'); return; }
+    if (!confirm(`♻️ Restaurar ${idsLix.length} registro(s) selecionado(s) de volta para suas tabelas?`)) return;
+
+    const idSet = new Set(idsLix);
+    const restantes = [];
+
+    (db.lixeira || []).forEach(entry => {
+        if (!idSet.has(entry.idLixeira)) {
+            restantes.push(entry);
+            return;
+        }
+        const col = entry.colecao;
+        const itemRestaurado = entry.item;
+
+        if (col === 'jornada') {
+            const j = carregarJornadaDB();
+            if ((j.eventos || []).some(x => String(x.id) === String(itemRestaurado.id))) {
+                itemRestaurado.id = String(Date.now() + Math.floor(Math.random() * 100000));
+            }
+            j.eventos.push(itemRestaurado);
+            db.jornada = j;
+        } else if (Array.isArray(db[col])) {
+            const idxAtual = db[col].findIndex(x => String(x.id) === String(itemRestaurado.id));
+            if (idxAtual >= 0) db[col][idxAtual] = itemRestaurado;
+            else db[col].push(itemRestaurado);
+        }
+    });
+
+    db.lixeira = restantes;
+    salvarDB();
+    abrirLixeira();
+    alert(`✅ ${idsLix.length} registro(s) restaurado(s) com sucesso!`);
+}
+
+function excluirLoteLixeira() {
+    const idsLix = Array.from(document.querySelectorAll('.chk-item-lixeira:checked')).map(c => Number(c.value));
+    if (idsLix.length === 0) { alert('Selecione pelo menos 1 item na lixeira para apagar.'); return; }
+    if (!confirm(`⚠️ Apagar DEFINITIVAMENTE os ${idsLix.length} registro(s) selecionado(s) da lixeira?`)) return;
+
+    const idSet = new Set(idsLix);
+    db.lixeira = (db.lixeira || []).filter(e => !idSet.has(e.idLixeira));
+    salvarDB();
+    abrirLixeira();
+}
 
 function abrirLixeira() {
     limparLixeiraExpirada();
@@ -2031,7 +2233,13 @@ function abrirLixeira() {
         if (document.getElementById('qtd-lixeira')) document.getElementById('qtd-lixeira').innerText = '';
         salvarNaNuvem();
     }
-    
+        const barraLix = document.getElementById('barra-lote-lixeira');
+    if (barraLix) barraLix.style.display = (db.lixeira && db.lixeira.length > 0) ? 'flex' : 'none';
+    const chkTodosLix = document.getElementById('chk-todos-lixeira');
+    if (chkTodosLix) chkTodosLix.checked = false;
+    const qtdSelLix = document.getElementById('qtd-sel-lixeira');
+    if (qtdSelLix) qtdSelLix.innerText = '0';
+
     if (!db.lixeira || db.lixeira.length === 0) {
         container.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px; font-size:0.95rem;">A lixeira está vazia.</p>';
     } else {
@@ -2062,7 +2270,10 @@ else if (entry.colecao === 'macros') detalhe = `<b>Jornada:</b> ${formatarDataBR
             
             return `<div style="border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:12px; background:#f8fafc;">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem; color:#475569; margin-bottom:6px;">
-                    <span><b>${entry.tipoEvento}</b> em ${entry.dataHora}</span>
+                                    <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+                        <input type="checkbox" class="chk-lote chk-item-lixeira" value="${entry.idLixeira}" onchange="atualizarBarraLoteLixeira()">
+                        <span><b>${entry.tipoEvento}</b> em ${entry.dataHora}</span>
+                    </label>
                     <span class="badge badge-warning">Expira em ${diasRestantes}d</span>
                 </div>
                 <div style="font-size:0.96rem; color:#1e293b; line-height:1.45; margin-bottom:10px;">${detalhe}</div>
@@ -2331,16 +2542,18 @@ function renderizarTudo() {
     
     const viagensVisiveis = db.viagens.filter(v => vAtivo === 'TODOS' || (v.veiculo || 'PADRAO') === vAtivo);
                 document.querySelector('#tabela-viagens tbody').innerHTML = viagensVisiveis.slice()
-        .sort((a, b) => String(b.dataSaida || '').localeCompare(String(a.dataSaida || '')) || (b.kmSaida - a.kmSaida) || (Number(b.id) - Number(a.id)))
-        .slice(0, modoAdminAtivo ? undefined : 5)
-        .map(v => {
-            const kmHtml = v.kmChegada > 0 ? `${formatarMilhar(Math.max(0, v.kmChegada - v.kmSaida))} km` : `<span class="badge badge-warning">⏳ Em aberto</span>`;
-            const rotHtml = v.kmRotograma > 0
-                ? formatarMilhar(v.kmRotograma) + (v.rotogramaEstimado ? ' <span class="badge badge-warning" title="Calculado pelo odômetro real - atualizar rotograma">⚠️ Est. Real</span>' : '')
-                : '0';
-            const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button>` : '';
-            return `<tr data-dt="${v.dataSaida.slice(0, 10)}"><td>${formatarDataHoraBR(v.dataSaida)}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button>${btnDel}</td></tr>`;
-        }).join('');
+    .sort((a, b) => String(b.dataSaida || '').localeCompare(String(a.dataSaida || '')) || (b.kmSaida - a.kmSaida) || (Number(b.id) - Number(a.id)))
+    .slice(0, modoAdminAtivo ? undefined : 5)
+    .map(v => {
+        const kmHtml = v.kmChegada > 0 ? `${formatarMilhar(Math.max(0, v.kmChegada - v.kmSaida))} km` : `<span class="badge badge-warning">⏳ Em aberto</span>`;
+        const rotHtml = v.kmRotograma > 0
+            ? formatarMilhar(v.kmRotograma) + (v.rotogramaEstimado ? ' <span class="badge badge-warning" title="Calculado pelo odômetro real - atualizar rotograma">⚠️ Est. Real</span>' : '')
+            : '0';
+        const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-viagens" value="${v.id}" onchange="atualizarBarraLote('viagens')"></td>` : '';
+        const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button>` : '';
+        return `<tr data-dt="${v.dataSaida.slice(0, 10)}">${chkTd}<td>${formatarDataHoraBR(v.dataSaida)}</td><td><b>${v.origem}</b> ➔ ${v.destino}</td><td>${v.cliente}</td><td>${v.ctrc}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button>${btnDel}</td></tr>`;
+    }).join('');
+
     const abastVisiveis = db.abastecimentos.filter(a => vAtivo === 'TODOS' || (a.veiculo || 'PADRAO') === vAtivo);
     document.querySelector('#tabela-abastecimentos tbody').innerHTML = abastVisiveis.slice()
         .sort((a, b) => {
@@ -2349,10 +2562,12 @@ function renderizarTudo() {
             return dtB.localeCompare(dtA) || (b.km - a.km) || (Number(b.id) - Number(a.id));
         })
         .slice(0, modoAdminAtivo ? undefined : 5)
-        .map(a => {
+                .map(a => {
+            const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-abastecimentos" value="${a.id}" onchange="atualizarBarraLote('abastecimentos')"></td>` : '';
             const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button>` : '';
-            return `<tr data-dt="${a.data}"><td>${formatarDataBR(a.data)}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button>${btnDel}</td></tr>`;
+            return `<tr data-dt="${a.data}">${chkTd}<td>${formatarDataBR(a.data)}</td><td>${a.posto}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button>${btnDel}</td></tr>`;
         }).join('');
+
     const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
 if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m => `<tr><td>${m.data}</td><td>${m.ini} - ${m.fim || '⏳'}</td><td><b>${m.horasRodadas}</b></td><td>${m.horasDescanso}</td><td>${m.horasAguardando}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarMacro(${m.id})">✏️</button> <button class="btn-danger btn-sm" onclick="removerItem('macros',${m.id})">X</button></td></tr>`).join('');
     let somaD = 0; const dIni = document.getElementById('d-filtro-ini')?.value || '', dFim = document.getElementById('d-filtro-fim')?.value || '';
@@ -2364,18 +2579,20 @@ if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m
     });
     document.querySelector('#tabela-diarias tbody').innerHTML = diariasOrdenadas
         .slice(0, modoAdminAtivo ? undefined : 5)
-        .map(d => {
+               .map(d => {
             const regD = obterRegraNaData(d.data);
             const val = (d.almoco * regD.almoco) + (d.janta * regD.janta) + (d.pernoite * regD.pernoite);
+            const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-diarias" value="${d.id}" onchange="atualizarBarraLote('diarias')"></td>` : '';
             const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('diarias',${d.id})">X</button>` : '';
-            return `<tr><td>${formatarDataBR(d.data)}</td><td>${d.almoco ? '✅' : '-'}</td><td>${d.janta ? '✅' : '-'}</td><td>${d.pernoite ? '✅' : '-'}</td><td><b>R$ ${val.toFixed(2)}</b></td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDiaria(${d.id})">✏️</button>${btnDel}</td></tr>`;
+            return `<tr>${chkTd}<td>${formatarDataBR(d.data)}</td><td>${d.almoco ? '✅' : '-'}</td><td>${d.janta ? '✅' : '-'}</td><td>${d.pernoite ? '✅' : '-'}</td><td><b>R$ ${val.toFixed(2)}</b></td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDiaria(${d.id})">✏️</button>${btnDel}</td></tr>`;
         }).join('');
+
     document.getElementById('total-diarias-valor').innerText = somaD.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
      const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     const docsVisiveis = db.documentos.filter(doc => vAtivo === 'TODOS' || (doc.veiculo || 'PADRAO') === vAtivo);
-    document.querySelector('#tabela-documentos tbody').innerHTML = [...docsVisiveis]
+       document.querySelector('#tabela-documentos tbody').innerHTML = [...docsVisiveis]
         .sort((a, b) => {
             if (!!a.ignorarAlerta !== !!b.ignorarAlerta) return a.ignorarAlerta ? 1 : -1;
             if (!a.validade) return 1;
@@ -2394,8 +2611,9 @@ if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m
                     `<span class="badge badge-warning">Vence em ${diff}d</span>` :
                     `<span class="badge badge-success">Em dia (${diff}d)</span>`;
             }
-                const btnDelDoc = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button>` : '';
-            return `<tr style="${doc.ignorarAlerta ? 'opacity:0.65;' : ''}"><td><b>${doc.nome}</b></td><td>${formatarDataBR(doc.troca) || '-'}</td><td>${formatarDataBR(doc.validade) || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button>${btnDelDoc}</td></tr>`;
+            const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-documentos" value="${doc.id}" onchange="atualizarBarraLote('documentos')"></td>` : '';
+            const btnDelDoc = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('documentos',${doc.id})">X</button>` : '';
+            return `<tr style="${doc.ignorarAlerta ? 'opacity:0.65;' : ''}">${chkTd}<td><b>${doc.nome}</b></td><td>${formatarDataBR(doc.troca) || '-'}</td><td>${formatarDataBR(doc.validade) || 'Indet.'}</td><td>${st}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarDocumento(${doc.id})">✏️</button>${btnDelDoc}</td></tr>`;
         }).join('');
 
     const qtdEstimadas = db.rotogramas.filter(r => r.estimado).length;
@@ -2407,11 +2625,12 @@ if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m
         .sort((a, b) => String(a.origem || '').localeCompare(String(b.origem || ''), 'pt-BR') || String(a.destino || '').localeCompare(String(b.destino || ''), 'pt-BR'));
 
     document.querySelector('#tabela-rotogramas tbody').innerHTML = rotasFiltradas.length > 0
-        ? rotasFiltradas.map(r => {
+                ? rotasFiltradas.map(r => {
+            const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-rotogramas" value="${r.id}" onchange="atualizarBarraLote('rotogramas')"></td>` : '';
             const btnDelRota = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('rotogramas',${r.id})">X</button>` : '';
-            return `<tr><td>${r.origem}</td><td>${r.destino}</td><td>${r.cliente || '-'}</td><td><b>${formatarMilhar(r.km) || '0'} km</b> ${r.estimado ? '<span class="badge badge-warning">⚠️ Est. Real</span>' : ''}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarRotograma(${r.id})">✏️</button>${btnDelRota}</td></tr>`;
+            return `<tr>${chkTd}<td>${r.origem}</td><td>${r.destino}</td><td>${r.cliente || '-'}</td><td><b>${formatarMilhar(r.km) || '0'} km</b> ${r.estimado ? '<span class="badge badge-warning">⚠️ Est. Real</span>' : ''}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarRotograma(${r.id})">✏️</button>${btnDelRota}</td></tr>`;
         }).join('')
-        : `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:14px;">Nenhuma rota pendente de atualização encontrada.</td></tr>`;
+        : `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:14px;">Nenhuma rota pendente de atualização encontrada.</td></tr>`;
 
     document.getElementById('lista-origens').innerHTML = [...new Set(db.rotogramas.map(r => r.origem))].map(o => `<option value="${o}">`).join('');
     document.getElementById('lista-destinos').innerHTML = [...new Set(db.rotogramas.map(r => r.destino))].map(d => `<option value="${d}">`).join('');
@@ -3429,11 +3648,13 @@ function calcularJornadaTrabalhista(eventos, tipos, ini, fim) {
                 .sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')) || (Number(b.id) - Number(a.id)))
                 .filter(e => (!ini || e.dt.slice(0, 10) >= ini) && (!fim || e.dt.slice(0, 10) <= fim))
                 .slice(0, modoAdminAtivo ? undefined : 5)
-                .map(e => {
+                               .map(e => {
                     const cat = res.detectarCategoria(e.macro);
                     const dtFmt = formatarDataHoraBR(e.dt);
+                    const chkTd = modoAdminAtivo ? `<td class="no-print"><input type="checkbox" class="chk-lote chk-item-jornada" value="${e.id}" onchange="atualizarBarraLote('jornada')"></td>` : '';
                     const btnDel = modoAdminAtivo ? `<button class="btn-danger btn-sm" onclick="excluirEventoJornada('${e.id}')">🗑️</button>` : '-';
                     return `<tr>
+                        ${chkTd}
                         <td>${dtFmt}${e.feriado ? ' 🔴' : ''}</td>
                         <td><strong>${e.macro}</strong>${e.obs ? '<br><small>' + e.obs + '</small>' : ''}</td>
                         <td><span class="badge ${badges[cat]}</span></td>
@@ -3797,6 +4018,15 @@ document.addEventListener('keydown', (e) => {
             </div>
         </div>
         <p style="font-size:0.86rem; color:#475569; margin-top:0;">Itens excluídos ou versões anteriores de registros editados ficam salvos aqui por 30 dias.</p>
+        <div id="barra-lote-lixeira" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; margin-bottom:10px; flex-wrap:wrap;">
+    <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#1e293b;">
+        <input type="checkbox" id="chk-todos-lixeira" class="chk-lote" onchange="toggleTodosLixeira(this.checked)"> Selecionar Todos (<span id="qtd-sel-lixeira">0</span>)
+    </label>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-success btn-sm" onclick="restaurarLoteLixeira()">♻️ Restaurar Selecionados</button>
+        <button type="button" class="btn-danger btn-sm" onclick="excluirLoteLixeira()">🗑️ Apagar Selecionados</button>
+    </div>
+</div>
         <div id="lista-lixeira-conteudo"></div>
     </div>
 </div>
