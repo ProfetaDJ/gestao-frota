@@ -1,4 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="110" fill="#1e3a8a"/>
-  <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="310">🚛</text>
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bgGrad" cx="35%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="cabGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="45%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="50%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="stripeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="50%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+    <radialGradient id="wheelGrad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="70%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </radialGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Fundo Azul Profundo -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect x="12" y="12" width="488" height="488" rx="102" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4"/>
+
+  <!-- Sombra no chão -->
+  <ellipse cx="256" cy="396" rx="195" ry="18" fill="rgba(0,0,0,0.45)"/>
+
+  <g filter="url(#dropShadow)">
+    <!-- Chassi Metálico -->
+    <rect x="64" y="324" width="384" height="24" rx="8" fill="#334155" stroke="#1e293b" stroke-width="3"/>
+
+    <!-- Cabine Vermelha -->
+    <path d="M64 252 C64 212, 92 192, 132 192 L182 192 C192 192, 198 198, 198 208 L198 334 L64 334 Z" fill="url(#cabGrad)" stroke="#7f1d1d" stroke-width="3"/>
+    
+    <!-- Para-brisa e Janela -->
+    <path d="M74 250 C76 218, 98 204, 134 204 L144 204 L144 254 L74 254 Z" fill="url(#glassGrad)" stroke="#0369a1" stroke-width="2.5"/>
+    <rect x="154" y="206" width="34" height="48" rx="6" fill="url(#glassGrad)" stroke="#0369a1" stroke-width="2.5"/>
+    <!-- Reflexo no vidro -->
+    <path d="M84 246 L112 210 L124 210 L96 246 Z" fill="rgba(255,255,255,0.45)"/>
+
+    <!-- Grade, Farol e Para-choque -->
+    <rect x="60" y="284" width="14" height="26" rx="4" fill="#fef08a" stroke="#eab308" stroke-width="2"/>
+    <rect x="58" y="320" width="34" height="22" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2.5"/>
+    <rect x="152" y="268" width="16" height="6" rx="3" fill="#e2e8f0"/>
+
+    <!-- Baú / Carroceria -->
+    <rect x="206" y="156" width="242" height="176" rx="14" fill="url(#boxGrad)" stroke="#64748b" stroke-width="3"/>
+    <!-- Frisos Verdes -->
+    <rect x="206" y="174" width="242" height="16" fill="url(#stripeGrad)"/>
+    <rect x="206" y="294" width="242" height="16" fill="url(#stripeGrad)"/>
+    <!-- Nervuras metálicas do baú -->
+    <g stroke="#cbd5e1" stroke-width="4" stroke-linecap="round">
+      <line x1="230" y1="198" x2="230" y2="286"/>
+      <line x1="254" y1="198" x2="254" y2="286"/>
+      <line x1="278" y1="198" x2="278" y2="286"/>
+      <line x1="302" y1="198" x2="302" y2="286"/>
+      <line x1="326" y1="198" x2="326" y2="286"/>
+      <line x1="350" y1="198" x2="350" y2="286"/>
+      <line x1="374" y1="198" x2="374" y2="286"/>
+      <line x1="398" y1="198" x2="398" y2="286"/>
+      <line x1="422" y1="198" x2="422" y2="286"/>
+    </g>
+    <!-- Lanterna Traseira -->
+    <rect x="436" y="314" width="12" height="20" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+
+    <!-- Rodas (Dianteira + Truck Duplo) -->
+    <g>
+      <!-- Roda 1 -->
+      <circle cx="134" cy="348" r="42" fill="url(#wheelGrad)" stroke="#0f172a" stroke-width="4"/>
+      <circle cx="134" cy="348" r="22" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+      <circle cx="134" cy="348" r="9" fill="#475569"/>
+      <!-- Roda 2 -->
+      <circle cx="286" cy="348" r="42" fill="url(#wheelGrad)" stroke="#0f172a" stroke-width="4"/>
+      <circle cx="286" cy="348" r="22" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+      <circle cx="286" cy="348" r="9" fill="#475569"/>
+      <!-- Roda 3 -->
+      <circle cx="386" cy="348" r="42" fill="url(#wheelGrad)" stroke="#0f172a" stroke-width="4"/>
+      <circle cx="386" cy="348" r="22" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+      <circle cx="386" cy="348" r="9" fill="#475569"/>
+    </g>
+  </g>
 </svg>
