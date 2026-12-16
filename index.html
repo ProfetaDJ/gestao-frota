@@ -900,24 +900,56 @@ async function cadastrarBiometriaLocal(email) {
     }
 }
 
+function atualizarBotaoLimparImagens() {
+    const inp = document.getElementById('fc-imagens');
+    const btn = document.getElementById('btn-limpar-fc-imagens');
+    const info = document.getElementById('fc-imagens-info');
+    const qtd = inp?.files?.length || 0;
+
+    if (btn) btn.style.display = qtd > 0 ? 'inline-flex' : 'none';
+    if (info) {
+        info.innerText = qtd > 0
+            ? `${qtd} imagem(ns) selecionada(s). Toque no "✖" ao lado para remover.`
+            : '';
+    }
+}
+
+function limparImagensFaleConosco() {
+    const inp = document.getElementById('fc-imagens');
+    if (inp) inp.value = '';
+    atualizarBotaoLimparImagens();
+}
+
 async function comprimirImagemSuporte(arquivo) {
     return new Promise((resolve) => {
         const img = new Image();
         const url = URL.createObjectURL(arquivo);
         img.onload = () => {
             URL.revokeObjectURL(url);
-            const maxLado = 850;
+            const maxLargura = 1280;
+            const maxAltura = 2600;
             let w = img.width, h = img.height;
-            if (w > maxLado || h > maxLado) {
-                if (w > h) { h = Math.round(h * maxLado / w); w = maxLado; }
-                else { w = Math.round(w * maxLado / h); h = maxLado; }
+
+            if (w > maxLargura) {
+                h = Math.round(h * maxLargura / w);
+                w = maxLargura;
             }
+            if (h > maxAltura) {
+                w = Math.round(w * maxAltura / h);
+                h = maxAltura;
+            }
+
             const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+
             canvas.toBlob((blob) => {
                 resolve(blob ? new File([blob], arquivo.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }) : arquivo);
-            }, 'image/jpeg', 0.58);
+            }, 'image/jpeg', 0.78);
         };
         img.onerror = () => { URL.revokeObjectURL(url); resolve(arquivo); };
         img.src = url;
@@ -968,9 +1000,9 @@ async function enviarFaleConosco() {
 
         if (error) throw error;
 
-        document.getElementById('modal-fale-conosco').style.display = 'none';
+                document.getElementById('modal-fale-conosco').style.display = 'none';
         campoDesc.value = '';
-        document.getElementById('fc-imagens').value = '';
+        limparImagensFaleConosco();
         alert('✅ Mensagem enviada com sucesso! Nossa equipe recebeu seu relato.');
     } catch (err) {
         alert('❌ Erro ao enviar mensagem: ' + (err.message || 'verifique sua conexão.'));
@@ -4257,7 +4289,7 @@ document.addEventListener('click', (e) => {
 
 function abrirModalFaleConosco() {
     document.getElementById('fc-descricao').value = '';
-    document.getElementById('fc-imagens').value = '';
+    limparImagensFaleConosco();
     document.getElementById('modal-fale-conosco').style.display = 'flex';
 }
 
@@ -4583,9 +4615,13 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
             <label>Descrição do Problema</label>
             <textarea id="fc-descricao" rows="4" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit;" placeholder="Explique o que aconteceu..."></textarea>
         </div>
-        <div class="form-group" style="margin-bottom:14px;">
+                <div class="form-group" style="margin-bottom:14px;">
             <label>Anexar Imagens (Opcional)</label>
-            <input type="file" id="fc-imagens" accept="image/*" multiple>
+            <div class="input-with-btn">
+                <input type="file" id="fc-imagens" accept="image/*" multiple onchange="atualizarBotaoLimparImagens()">
+                <button type="button" id="btn-limpar-fc-imagens" class="btn-danger btn-sm" style="display:none; justify-content:center;" title="Remover imagens anexadas" onclick="limparImagensFaleConosco()">✖</button>
+            </div>
+            <small id="fc-imagens-info" style="color:#64748b; font-size:0.78rem; margin-top:4px;"></small>
         </div>
         <div style="display:flex; gap:8px;">
             <button type="button" class="btn-primary" style="flex:1; justify-content:center;" onclick="enviarFaleConosco()">Enviar Mensagem</button>
