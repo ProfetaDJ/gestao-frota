@@ -832,27 +832,44 @@ async function suportaBiometriaAparelho() {
     }
 }
 
+function perguntarBiometriaModal() {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('modal-biometria-pergunta');
+        const chk = document.getElementById('chk-nao-perguntar-bio');
+        chk.checked = false;
+        modal.style.display = 'flex';
+
+        document.getElementById('btn-bio-aceitar').onclick = () => {
+            modal.style.display = 'none';
+            resolve({ aceitar: true, naoPerguntar: false });
+        };
+        document.getElementById('btn-bio-recusar').onclick = () => {
+            modal.style.display = 'none';
+            resolve({ aceitar: false, naoPerguntar: chk.checked });
+        };
+    });
+}
+
 async function cadastrarBiometriaLocal(email) {
     if (!(await suportaBiometriaAparelho())) return;
     const emailNorm = email.toLowerCase();
-    // Se este usuário já recusou definitivamente ou já tem biometria ativa neste aparelho, não pergunta de novo
     if (localStorage.getItem(`frotaBioRecusada_${emailNorm}`) === 'true') return;
     if (localStorage.getItem('frotaBioCredId') && (localStorage.getItem('frotaBioEmail') || '').toLowerCase() === emailNorm) return;
-    // Se outro usuário já usa a biometria neste aparelho, não sobrescreve a dele
     if (localStorage.getItem('frotaBioCredId') && (localStorage.getItem('frotaBioEmail') || '').toLowerCase() !== emailNorm) return;
 
-    if (!confirm('👆 Deseja ativar o desbloqueio por Biometria (Digital ou Rosto) neste aparelho para entrar mais rápido?')) {
-        if (confirm('🔕 Deseja marcar "Não perguntar novamente" sobre biometria para este e-mail neste aparelho?')) {
+    const resposta = await perguntarBiometriaModal();
+    if (!resposta.aceitar) {
+        if (resposta.naoPerguntar) {
             localStorage.setItem(`frotaBioRecusada_${emailNorm}`, 'true');
         }
         return;
     }
-    
+
     try {
         const challenge = new Uint8Array(32);
         crypto.getRandomValues(challenge);
         const userId = new TextEncoder().encode(emailNorm);
-        
+
         const cred = await navigator.credentials.create({
             publicKey: {
                 challenge,
@@ -869,7 +886,7 @@ async function cadastrarBiometriaLocal(email) {
                 timeout: 60000
             }
         });
-        
+
         if (cred) {
             const credIdBase64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
             localStorage.setItem('frotaBioCredId', credIdBase64);
@@ -880,6 +897,85 @@ async function cadastrarBiometriaLocal(email) {
         }
     } catch (err) {
         console.log('Biometria não ativada:', err);
+    }
+}
+
+async function comprimirImagemSuporte(arquivo) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(arquivo);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxLado = 850;
+            let w = img.width, h = img.height;
+            if (w > maxLado || h > maxLado) {
+                if (w > h) { h = Math.round(h * maxLado / w); w = maxLado; }
+                else { w = Math.round(w * maxLado / h); h = maxLado; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+                resolve(blob ? new File([blob], arquivo.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }) : arquivo);
+            }, 'image/jpeg', 0.58);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(arquivo); };
+        img.src = url;
+    });
+}
+
+async function enviarFaleConosco() {
+    const campoDesc = document.getElementById('fc-descricao');
+    const descLimpa = (campoDesc.value || '').replace(/\s+/g, ' ').trim();
+    const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
+
+    if (!descLimpa || descLimpa.length < 5) {
+        alert('⚠️ Por favor, escreva uma descrição válida (mínimo 5 caracteres) antes de enviar.');
+        campoDesc.focus();
+        return;
+    }
+
+    if (!navigator.onLine || !sb) {
+        alert('📴 Conecte-se à internet para enviar a mensagem ao suporte.');
+        return;
+    }
+
+    const btnEnviar = document.querySelector('#modal-fale-conosco .btn-primary');
+    const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
+    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
+
+    try {
+        const userEmail = usuarioAtual?.email || 'Não identificado';
+        let linksImagens = [];
+
+        if (arquivos.length > 0) {
+            linksImagens = (await Promise.all(arquivos.map(async (arq, i) => {
+                const arqLeve = await comprimirImagemSuporte(arq);
+                const caminho = `${Date.now()}_${i + 1}.jpg`;
+                const { error: upErr } = await sb.storage.from('suporte-prints').upload(caminho, arqLeve);
+                if (upErr) return null;
+                const { data: signed } = await sb.storage.from('suporte-prints').createSignedUrl(caminho, 2592000);
+                return signed?.signedUrl || null;
+            }))).filter(Boolean);
+        }
+
+        const { error } = await sb.from('suporte_chamados').insert({
+            user_id: usuarioAtual?.id || null,
+            email: userEmail,
+            descricao: descLimpa,
+            prints: linksImagens
+        });
+
+        if (error) throw error;
+
+        document.getElementById('modal-fale-conosco').style.display = 'none';
+        campoDesc.value = '';
+        document.getElementById('fc-imagens').value = '';
+        alert('✅ Mensagem enviada com sucesso! Nossa equipe recebeu seu relato.');
+    } catch (err) {
+        alert('❌ Erro ao enviar mensagem: ' + (err.message || 'verifique sua conexão.'));
+    } finally {
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
     }
 }
 
@@ -4067,8 +4163,7 @@ function calcularJornadaTrabalhista(eventos, tipos, ini, fim) {
             if (document.getElementById('jh-descanso')) document.getElementById('jh-descanso').innerText = formatarMinutos(res.descansoMinTotal);
             document.getElementById('jh-total-pagar').innerText = formatarMinutos(res.totalPagar);
              }
-        
-        
+    
         const tbody = document.querySelector('#tabela-jornada-eventos tbody');
         if (tbody) {
             const badges = { trabalho: 'badge-success">Direção 100%', espera: 'badge-warning">Espera 30%', descanso: 'badge-danger">Descanso' };
@@ -4144,7 +4239,6 @@ document.addEventListener('DOMContentLoaded', () => {
         inp.parentElement.appendChild(btnLimpar);
     });
 });
-const EMAIL_SUPORTE = 'djanirfernandes1@gmail.com';
 
 function toggleMenuEngrenagem(e) {
     e.stopPropagation();
@@ -4165,93 +4259,6 @@ function abrirModalFaleConosco() {
     document.getElementById('fc-descricao').value = '';
     document.getElementById('fc-imagens').value = '';
     document.getElementById('modal-fale-conosco').style.display = 'flex';
-}
-
-async function comprimirImagemSuporte(arquivo) {
-    return new Promise((resolve) => {
-        const img = new Image();
-        const url = URL.createObjectURL(arquivo);
-        img.onload = () => {
-            URL.revokeObjectURL(url);
-            const maxLado = 1280;
-            let w = img.width, h = img.height;
-            if (w > maxLado || h > maxLado) {
-                if (w > h) { h = Math.round(h * maxLado / w); w = maxLado; }
-                else { w = Math.round(w * maxLado / h); h = maxLado; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            canvas.toBlob((blob) => {
-                resolve(blob ? new File([blob], arquivo.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }) : arquivo);
-            }, 'image/jpeg', 0.72);
-        };
-        img.onerror = () => { URL.revokeObjectURL(url); resolve(arquivo); };
-        img.src = url;
-    });
-}
-
-async function enviarFaleConosco() {
-    const desc = document.getElementById('fc-descricao').value.trim();
-    const arquivos = Array.from(document.getElementById('fc-imagens').files || []);
-    if (!desc) { alert('Por favor, escreva a descrição do problema.'); return; }
-
-    if (!navigator.onLine) {
-        alert('📴 Conecte-se à internet para enviar a mensagem ao suporte.');
-        return;
-    }
-
-    const btnEnviar = document.querySelector('#modal-fale-conosco .btn-primary');
-    const textoOriginal = btnEnviar ? btnEnviar.innerText : 'Enviar E-mail';
-    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.innerText = '⏳ Enviando...'; }
-
-    try {
-        const userEmail = usuarioAtual?.email || 'Não identificado';
-        const linksImagens = [];
-
-        if (sb && arquivos.length > 0) {
-            for (let i = 0; i < arquivos.length; i++) {
-                const arqLeve = await comprimirImagemSuporte(arquivos[i]);
-                const caminho = `${Date.now()}_${i + 1}.jpg`;
-                const { error: upErr } = await sb.storage.from('suporte-prints').upload(caminho, arqLeve);
-                if (!upErr) {
-                const { data: signed } = await sb.storage.from('suporte-prints').createSignedUrl(caminho, 604800);
-if (signed?.signedUrl) linksImagens.push(signed.signedUrl);
-                }
-            }
-        }
-
-        const formData = new FormData();
-        formData.append('_subject', 'Suporte App Gestão de Frota');
-        formData.append('_captcha', 'false');
-        formData.append('Usuario', userEmail);
-        formData.append('Data_Hora', new Date().toLocaleString('pt-BR'));
-        formData.append('Descricao', desc);
-
-        linksImagens.forEach((link, idx) => {
-            formData.append(`Print_${idx + 1}`, link);
-        });
-
-        const urlEnvio = 'https://formsubmit.co' + '/ajax/' + EMAIL_SUPORTE;
-        const resp = await fetch(urlEnvio, {
-            method: 'POST',
-            body: formData,
-            headers: { 'Accept': 'application/json' }
-        });
-
-        if (resp.ok) {
-            document.getElementById('modal-fale-conosco').style.display = 'none';
-            document.getElementById('fc-descricao').value = '';
-            document.getElementById('fc-imagens').value = '';
-            alert('✅ Mensagem e prints enviados com sucesso para o suporte!');
-        } else {
-            throw new Error('Falha no envio');
-        }
-    } catch (err) {
-        alert('❌ Não foi possível enviar agora. Verifique sua conexão e tente novamente.');
-    } finally {
-        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.innerText = textoOriginal; }
-    }
 }
 
 function verificarParametrosIniciais() {
@@ -4581,7 +4588,7 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
             <input type="file" id="fc-imagens" accept="image/*" multiple>
         </div>
         <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-primary" style="flex:1; justify-content:center;" onclick="enviarFaleConosco()">Enviar E-mail</button>
+            <button type="button" class="btn-primary" style="flex:1; justify-content:center;" onclick="enviarFaleConosco()">Enviar Mensagem</button>
             <button type="button" class="btn-light" style="border:1px solid #cbd5e1;" onclick="document.getElementById('modal-fale-conosco').style.display='none'">Cancelar</button>
         </div>
     </div>
@@ -4683,6 +4690,21 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
         </div>
     </div>
 </div>
-
+<!-- Modal Único de Ativação de Biometria -->
+<div id="modal-biometria-pergunta" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:10060; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:380px; margin:0; border-top:5px solid #16a34a;">
+        <h3 style="margin-top:0; color:#1e3a8a;">👆 Ativar Biometria?</h3>
+        <p style="font-size:0.88rem; color:#334155; line-height:1.45;">
+            Deseja ativar o desbloqueio por <b>Digital ou Rosto</b> neste aparelho para entrar mais rápido nas próximas vezes?
+        </p>
+        <label class="check-btn" style="width:100%; margin:12px 0; font-size:0.84rem; color:#475569; cursor:pointer;">
+            <input type="checkbox" id="chk-nao-perguntar-bio"> Não perguntar novamente neste aparelho
+        </label>
+        <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-bio-aceitar" class="btn-success" style="flex:1; justify-content:center;">✅ Ativar Agora</button>
+            <button type="button" id="btn-bio-recusar" class="btn-light" style="border:1px solid #cbd5e1;">Agora Não</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>
