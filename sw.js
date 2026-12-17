@@ -1,9 +1,9 @@
-const CACHE_NAME = 'frota-offline-v1.0.0.47';
+const CACHE_NAME = 'frota-offline-v1.0.0.48';
 const ASSETS = [
     './',
     './index.html',
     './manifest.json',
-    './caminhao.jpg'
+    './caminhao.png'
 ];
 
 const EXTERNAL_LIBS = [
