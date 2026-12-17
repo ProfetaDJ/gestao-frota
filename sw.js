@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frota-offline-v1.0.0.50';
+const CACHE_NAME = 'frota-offline-v1.0.0.51';
 const ASSETS = [
     './',
     './index.html',
