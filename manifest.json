@@ -9,7 +9,7 @@
   "theme_color": "#1e3a8a",
   "icons": [
     {
-      "src": "./caminhao.png",
+      "src": "./caminhao_banner.jpg",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
