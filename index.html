@@ -8,8 +8,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
-       <link rel="icon" type="image/png" href="./caminhao.png">
-    <link rel="apple-touch-icon" href="./caminhao.png">
+       <link rel="icon" type="image/png" href="./caminhao_icon.png">
+    <link rel="apple-touch-icon" href="./caminhao_icon.png">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
@@ -203,6 +203,19 @@ details[open] > summary::after {
     padding-right: 16px;
 }
 
+button, .btn-file {
+    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+button:active, .btn-file:active {
+    transform: scale(0.95);
+    filter: brightness(0.85);
+}
+.btn-jornada-clicado {
+    transform: scale(0.96) !important;
+    box-shadow: 0 0 0 3px #1e3a8a, inset 0 2px 6px rgba(0,0,0,0.35) !important;
+    filter: brightness(1.12);
+}
+
     </style>
 </head>
 <body>
@@ -210,7 +223,7 @@ details[open] > summary::after {
 <div id="tela-login" style="display:flex; position:fixed; inset:0; background:#1e3a8a; z-index:2000; align-items:center; justify-content:center; padding:16px;">
         <div class="card" style="width:100%; max-width:380px; margin:0; padding-top:0; overflow:hidden; box-shadow:0 12px 28px rgba(0,0,0,0.38);">
                 <div style="margin:0 -14px 14px -14px; background:#09090b; text-align:center; border-bottom:3px solid #f97316; position:relative;">
-            <img src="./caminhao_banner.jpg" alt="Gestão de Frota" style="width:100%; height:155px; object-fit:cover; object-position:center 30%; display:block;">
+            <img src="./caminhao_banner.png" alt="Gestão de Frota" style="width:100%; height:155px; object-fit:cover; object-position:center 30%; display:block;">
             <div style="background:linear-gradient(to top, rgba(9,9,11,0.95) 0%, rgba(9,9,11,0.4) 100%); padding:10px 16px 12px 16px; margin-top:-48px; position:relative;">
                 <h2 style="margin:0; font-size:1.32rem; color:#ffffff; border:none; padding:0; letter-spacing:0.3px; text-shadow:0 2px 6px rgba(0,0,0,0.8);">Gestão de Frota</h2>
                 <span style="font-size:0.75rem; color:#fdba74; font-weight:600;">Controle Operacional & Comissões</span>
@@ -245,7 +258,7 @@ details[open] > summary::after {
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;">
         <h3 style="margin:0; font-size:1.05rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span style="display:inline-flex; align-items:center; gap:8px;">
-    <img src="./caminhao.png" alt="Ícone Frota" width="30" height="30" style="border-radius: 7px; box-shadow: 0 1px 4px rgba(0,0,0,0.35); transform: scaleX(-1);">
+    <img src="./caminhao_icon.png" alt="Ícone Frota" width="30" height="30" style="border-radius: 7px; box-shadow: 0 1px 4px rgba(0,0,0,0.35); transform: scaleX(-1);">
     Gestão de Frota
 </span>
            <span id="status-nuvem" onclick="sincronizarManualNuvem()" style="cursor:pointer; font-size:0.65rem; font-weight:600; background:#16a34a; padding:2px 7px; border-radius:10px; white-space:nowrap;">☁️ Salvo na Nuvem</span>
@@ -285,15 +298,16 @@ details[open] > summary::after {
                         <circle cx="32" cy="30" r="6" fill="url(#blueGearBg)"/>
                     </svg>
                 </button>
-                <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
-                    <button type="button" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
-                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalBackups();">Backups Automáticos (15d)</button>
-                    <button type="button" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">Biometria do Aparelho</button>
+                                <div id="menu-engrenagem-lista" class="menu-engrenagem-dropdown">
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirModalRegras();">Parâmetros</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalImportarExportar();">Importar / Exportar</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirHistoricoImportacoes();">Histórico de Importações</button>
+                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalBackups();">Backups Automáticos (7d)</button>
+                    <button type="button" style="border-top:2px solid #e2e8f0;" onclick="fecharMenuEngrenagem(); gerenciarBiometriaMenu();">Biometria do Aparelho</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); alterarSenhaAdmin();">Alterar Senha Admin</button>
-                    <button type="button" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
+                    <button type="button" style="border-top:2px solid #e2e8f0;" onclick="fecharMenuEngrenagem(); abrirModalFaleConosco();">Fale Conosco</button>
                     <button type="button" onclick="fecharMenuEngrenagem(); abrirModalTermos();">Termo de Uso</button>
-                    <button type="button" style="color:#d97706;" onclick="fecharMenuEngrenagem(); abrirModalLimparBase();">Limpeza de Dados</button>
+                    <button type="button" style="border-top:2px solid #e2e8f0; color:#d97706;" onclick="fecharMenuEngrenagem(); abrirModalLimparBase();">Limpeza de Dados</button>
                     <button type="button" style="color:#dc2626;" onclick="fecharMenuEngrenagem(); encerrarContaDefinitivo();">Encerrar Conta</button>
                 </div>
             </div>
@@ -326,16 +340,13 @@ details[open] > summary::after {
         </button>
     </div>
 
-    <!-- LINHA 3: Barra simétrica exclusiva do Administrador (2 colunas em cima + 3 colunas embaixo) -->
-    <div class="header-actions no-print admin-only" style="display:none; width:100%; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.2); grid-template-columns: repeat(6, 1fr); gap:6px;">
-<button type="button" class="btn-primary btn-sm" style="grid-column: span 3; width:100%; justify-content:center; padding:8px 6px;" onclick="vincularPorPeriodo(event)">🔗 Vincular</button>
-        <button type="button" id="btn-toggle-admin" class="btn-warning btn-sm" style="grid-column: span 3; width:100%; justify-content:center; padding:8px 6px;" onclick="alternarModoAdmin()">🔓 Sair Admin</button>
-        <button type="button" class="btn-success btn-sm" style="grid-column: span 2; width:100%; justify-content:center; padding:8px 6px;" onclick="abrirModalExportar()">📤 Exportar</button>
-        <label class="btn-file btn-light btn-sm" tabindex="0" style="grid-column: span 2; width:100%; justify-content:center; padding:8px 6px; margin:0;" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.querySelector('input').click();}">📂 Importar
-            <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
-        </label>
-        <button type="button" class="btn-light btn-sm" style="grid-column: span 2; width:100%; justify-content:center; padding:8px 6px;" onclick="abrirLixeira()">🗑️ Lixeira<span id="qtd-lixeira"></span></button>
+        <!-- LINHA 3: Barra simétrica exclusiva do Administrador (3 colunas alinhadas) -->
+    <div class="header-actions no-print admin-only" style="display:none; width:100%; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.2); grid-template-columns: repeat(3, 1fr); gap:6px;">
+        <button type="button" class="btn-primary btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="vincularPorPeriodo(event)">🔗 Vínculo</button>
+        <button type="button" id="btn-toggle-admin" class="btn-warning btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="alternarModoAdmin()">🔓 Sair Admin</button>
+        <button type="button" class="btn-light btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="abrirLixeira()">🗑️ Lixeira<span id="qtd-lixeira"></span></button>
     </div>
+    <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
 </header>
 
 <nav class="no-print">
@@ -419,8 +430,13 @@ details[open] > summary::after {
                     </div>
                     <div class="form-group"><label>Odômetro (Km)</label><input type="text" inputmode="numeric" id="a-km" oninput="this.value = formatarMilhar(this.value)"></div>
                     <div class="form-group"><label>Combustível (Litros)</label><input type="text" inputmode="numeric" id="a-litros" oninput="this.value = formatarDecimalBR(this.value)"></div>
-                    <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                                        <div class="form-group"><label>Arla 32 (Litros)</label><input type="text" inputmode="numeric" id="a-arla" oninput="this.value = formatarDecimalBR(this.value)"></div>
                     <div class="form-group"><label>Valor Total (R$)</label><input type="text" inputmode="numeric" id="a-valor" oninput="this.value = formatarDecimalBR(this.value)"></div>
+                </div>
+                <div class="admin-only" style="display:none; margin-top:10px;">
+                    <label class="check-btn" style="width:100%; cursor:pointer;">
+                        <input type="checkbox" id="a-tanque-cheio" checked> ⛽ Tanque Cheio (Completou até a boca)
+                    </label>
                 </div>
                 <button id="btn-salvar-abast" class="btn-primary btn-big" onclick="adicionarAbastecimento()">⛽ Salvar Abastecimento</button>
                 <button id="btn-cancelar-abast" type="button" class="btn-danger btn-big" style="display:none; margin-top:8px;" onclick="cancelarEdicaoAbast()">❌ Cancelar Edição</button>
@@ -457,10 +473,10 @@ details[open] > summary::after {
     <div id="macros" class="tab-content">
         <div class="card no-print">
             <h2>⏱️ Registrar Macro de Jornada</h2>
-            <div class="driver-only grid-rapido-jornada" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px;">
-                <button type="button" class="btn-success btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Início Direção', 'trabalho')">🚛 Início Direção</button>
-                <button type="button" class="btn-danger btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Parada / Descanso', 'descanso')">🛑 Parada / Descanso</button>
-                <button type="button" class="btn-warning btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Aguardando / Espera', 'espera')">⏳ Aguardando / Espera</button>
+                        <div class="driver-only grid-rapido-jornada" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px;">
+                <button type="button" class="btn-success btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Início Direção', 'trabalho', this)">🚛 Início Direção</button>
+                <button type="button" class="btn-danger btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Parada / Descanso', 'descanso', this)">🛑 Parada / Descanso</button>
+                <button type="button" class="btn-warning btn-sm" style="justify-content:center; padding:10px 4px;" onclick="registrarMacroRapida('Aguardando / Espera', 'espera', this)">⏳ Aguardando / Espera</button>
             </div>
 
             <div id="box-lancamento-manual-jornada" style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; background:#f8fafc; margin-bottom:10px;">
@@ -1048,8 +1064,7 @@ async function entrarComBiometria() {
         if (assertion) {
             const mapaContas = JSON.parse(localStorage.getItem('frotaContasAparelho') || '{}');
             const contaBio = mapaContas[bioEmail];
-
-                                    if (navigator.onLine && sb) {
+            if (navigator.onLine && sb) {
                 const { data: sess } = await sb.auth.getSession();
                 if (sess?.session && sess.session.user.email.toLowerCase() === bioEmail) {
                     usuarioAtual = sess.session.user;
@@ -1072,11 +1087,12 @@ async function entrarComBiometria() {
             if (navigator.onLine && sb) {
                 await carregarDadosDaNuvem();
             } else {
-                const badge = document.getElementById('status-nuvem');
-                if (badge) {
-                    badge.innerText = '📴 Offline (Biometria)';
-                    badge.style.background = '#64748b';
-                }
+                            const badge = document.getElementById('status-nuvem');
+            if (badge) {
+                const temPend = localStorage.getItem(chaveUser('frotaPendenteNuvem')) === 'true';
+                badge.innerText = temPend ? '📴 Offline (Pendente envio)' : '📴 Offline (Salvo no Celular)';
+                badge.style.background = temPend ? '#d97706' : '#64748b';
+            }
                 verificarDocumentosVencendo();
             }
         }
@@ -1137,11 +1153,12 @@ async function sairDaConta() {
     if (localStorage.getItem(chavePend) === 'true') {
         if (navigator.onLine && sb && usuarioAtual) await salvarNaNuvem();
         if (localStorage.getItem(chavePend) === 'true') {
-            alert('⚠️ Você tem lançamentos que ainda não subiram para a nuvem!\n\nAguarde o selo verde "☁️ Salvo na Nuvem" aparecer no topo antes de sair.');
-            return;
+           const msgPend = '📴 Você está sem internet.\n\nSeus lançamentos já estão salvos aqui no celular e serão enviados quando houver sinal.\n\nDeseja bloquear a tela agora?';
+            if (!confirm(msgPend)) return;
         }
-    }
+    } else {
         if (!confirm('Bloquear e sair da conta neste aparelho?\n(Seus dados continuam salvos e você pode entrar novamente usando biometria ou senha)')) return;
+    }
 
     const temBioAtiva = !!localStorage.getItem('frotaBioCredId') && !!localStorage.getItem('frotaBioEmail');
     if (sb && !temBioAtiva) {
@@ -1259,21 +1276,28 @@ async function fazerLoginUnificado() {
     const hashSalvo = localStorage.getItem('frotaHashLocal');
     const usuarioSalvo = localStorage.getItem('frotaUsuarioSalvo');
     
-        // 1. DESBLOQUEIO OFFLINE (suporta múltiplas contas já logadas neste aparelho)
-    if (!navigator.onLine) {
+        const desbloquearContaLocal = () => {
         const mapaContas = JSON.parse(localStorage.getItem('frotaContasAparelho') || '{}');
         const contaOffline = mapaContas[email];
         if (contaOffline && contaOffline.hash === hashDigitado) {
             carregarDBDoUsuario(contaOffline.user);
+            st.innerText = '';
             document.getElementById('tela-login').style.display = 'none';
-            const badge = document.getElementById('status-nuvem');
+                        const badge = document.getElementById('status-nuvem');
             if (badge) {
-                badge.innerText = '📴 Offline (Desbloqueado)';
-                badge.style.background = '#64748b';
+                const temPend = localStorage.getItem(chaveUser('frotaPendenteNuvem')) === 'true';
+                badge.innerText = temPend ? '📴 Offline (Pendente envio)' : '📴 Offline (Salvo no Celular)';
+                badge.style.background = temPend ? '#d97706' : '#64748b';
             }
             verificarDocumentosVencendo();
-            return;
+            return true;
         }
+        return false;
+    };
+
+    // 1. DESBLOQUEIO OFFLINE DIRETO
+    if (!navigator.onLine) {
+        if (desbloquearContaLocal()) return;
         st.innerText = '📴 Sem internet. Para primeiro acesso ou outra conta, conecte-se à rede.';
         return;
     }
@@ -1341,8 +1365,9 @@ async function fazerLoginUnificado() {
             verificarParametrosIniciais();
         }
     } catch (err) {
+        if (desbloquearContaLocal()) return;
         st.style.color = '#dc2626';
-        st.innerText = '📴 Falha de conexão. Verifique sua internet.';
+        st.innerText = '📴 Sem conexão com o servidor. Para primeiro acesso, conecte-se à internet.';
     }
 }
 
@@ -1378,6 +1403,16 @@ async function sincronizarManualNuvem() {
     if (!navigator.onLine) {
         alert('📴 Sem internet no momento. Seus dados continuam salvos no aparelho.');
         return;
+    }
+    const { data: sessAtual } = await sb.auth.getSession();
+    if (!sessAtual?.session && usuarioAtual.email) {
+        const senha = await pedirSenhaOculta('☁️ Reconectar à Nuvem', 'Digite sua senha de login para enviar os dados salvos no celular:');
+        if (!senha) return;
+        const { error: errLogin } = await sb.auth.signInWithPassword({ email: usuarioAtual.email, password: senha });
+        if (errLogin) {
+            alert('❌ Senha incorreta. Tente novamente para sincronizar.');
+            return;
+        }
     }
     if (localStorage.getItem(chaveUser('frotaPendenteNuvem')) === 'true') {
         await salvarNaNuvem(true);
@@ -1495,6 +1530,14 @@ async function salvarNaNuvem(forcarVazio = false) {
     ultimaSincronizacaoNuvem = agoraISO;
     localStorage.setItem(chaveSync, agoraISO);
 
+        const { data: sessAtual } = await sb.auth.getSession();
+    if (!sessAtual?.session) {
+        badge.innerText = '🔑 Toque para reconectar';
+        badge.style.background = '#d97706';
+        salvandoNuvemEmAndamento = false;
+        return;
+    }
+
     const { error } = await sb.from('frota_backups').upsert({
         user_id: usuarioAtual.id,
         dados: db,
@@ -1502,7 +1545,7 @@ async function salvarNaNuvem(forcarVazio = false) {
     }, { onConflict: 'user_id' });
 
     if (error) {
-        badge.innerText = '📴 Offline (Pendente envio)'; badge.style.background = '#64748b';
+        badge.innerText = '⚠️ Toque para reenviar'; badge.style.background = '#dc2626';
     } else if (!novoEnvioNuvemSolicitado) {
         localStorage.removeItem(chavePend);
         badge.innerText = '☁️ Salvo na Nuvem'; badge.style.background = '#16a34a';
@@ -1538,7 +1581,7 @@ function verificarPlacasSemRegistros(avisarUsuario = false) {
         db.veiculos = db.veiculos.filter(p => !placasRemovidas.includes(p));
         if (avisarUsuario) {
             setTimeout(() => {
-                alert(`ℹ️ Todos os registros da(s) placa(s) ${placasRemovidas.join(', ')} foram excluídos.\n\nA placa não estará mais disponível para seleção. Caso precise usá-la novamente no futuro, será necessário cadastrá-la de novo.`);
+alert(`ℹ️ A placa ${placasRemovidas.join(', ')} ficou sem nenhum registro e saiu da lista. Se precisar dela de novo, basta cadastrar outra vez.`);
             }, 150);
         }
     }
@@ -1549,7 +1592,18 @@ let timerEnvioNuvem = null;
 function salvarDB() {
     verificarPlacasSemRegistros(false);
     if (usuarioAtual?.id) {
-        localStorage.setItem(chaveUser('frotaAppDB'), JSON.stringify(db));
+        try {
+            localStorage.setItem(chaveUser('frotaAppDB'), JSON.stringify(db));
+        } catch (e) {
+            if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
+                localStorage.removeItem(`frotaBackupsDiarios_${usuarioAtual.id}`);
+                try {
+                    localStorage.setItem(chaveUser('frotaAppDB'), JSON.stringify(db));
+                } catch (err2) {
+                    alert('⚠️ Memória do celular cheia! Exporte uma planilha de segurança e esvazie a Lixeira.');
+                }
+            }
+        }
     }
     registrarBackupDiarioLocal();
     renderizarTudo();
@@ -1567,7 +1621,7 @@ function registrarBackupDiarioLocal(descricaoAcao = '') {
     try { lista = JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { lista = []; }
 
     const agora = Date.now();
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = dataLocalISO();
     const placasAtuais = (db.veiculos || []).filter(v => v !== 'PADRAO');
     const snapshot = {
         id: String(agora),
@@ -1590,7 +1644,7 @@ function registrarBackupDiarioLocal(descricaoAcao = '') {
 
     const quinzeDiasMs = 15 * 24 * 60 * 60 * 1000;
     lista = lista.filter(b => !b.timestamp || (agora - b.timestamp) <= quinzeDiasMs);
-    if (lista.length > 30) lista = lista.slice(lista.length - 30);
+    if (lista.length > 7) lista = lista.slice(lista.length - 7);
 
     try { localStorage.setItem(chave, JSON.stringify(lista)); } catch (e) {}
 }
@@ -1633,11 +1687,7 @@ function restaurarBackupDiario(idOuData) {
     const placasAntes = (dbAntigo.veiculos || []).filter(v => v !== 'PADRAO');
     const placasAtuais = (db.veiculos || []).filter(v => v !== 'PADRAO');
 
-    const impactoTxt = `⚠️ CONFIRMAÇÃO DE RESTAURAÇÃO E IMPACTO:\n\n` +
-        `• Ponto escolhido: ${alvo.acao || 'Backup'} (${formatarDataBR(alvo.data)} às ${alvo.hora})\n` +
-        `• Placas atuais no app: ${placasAtuais.length ? placasAtuais.join(', ') : 'Sem Placa'}\n` +
-        `• Placas que serão restauradas: ${placasAntes.length ? placasAntes.join(', ') : 'Sem Placa'}\n\n` +
-        `❗ Atenção: Qualquer lançamento ou alteração de placa feita após esse horário será substituída, afetando a visão do motorista e o cálculo de comissão.\n\nDeseja continuar?`;
+    const impactoTxt = `⚠️ Voltar os dados para o dia ${formatarDataBR(alvo.data)} às ${alvo.hora}?\n\nTudo o que foi feito depois desse horário será apagado. Continuar?`;
 
     if (!confirm(impactoTxt)) return;
 
@@ -1697,7 +1747,7 @@ async function alternarModoAdmin() {
         if (!navigator.onLine || !sb) {
             const hashAdminSalvo = localStorage.getItem(chaveUser('frotaHashAdmin'));
             if (!hashAdminSalvo) {
-                alert('📴 Sem internet. Entre como Administrador pelo menos uma vez online neste aparelho para liberar o acesso offline.');
+                alert('📴 Sem internet. Entre como Administrador com internet uma vez neste celular para liberar o uso sem sinal.');
                 return;
             }
             const senha = await pedirSenhaOculta('🔐 Acesso Administrador (Offline)', 'Digite sua senha de Administrador:', false);
@@ -1715,7 +1765,7 @@ async function alternarModoAdmin() {
             if (errCheck) { alert('Erro ao verificar permissão: ' + errCheck.message); return; }
             
             if (!temSenha) {
-                const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha pessoal (mínimo 4 dígitos) para proteger as configurações:');
+                const nova = await pedirSenhaOculta('🔐 Primeiro Acesso Admin', 'Crie uma senha de Administrador (pelo menos 4 números ou letras):');
                 if (nova === null) return;
                 if (nova.trim().length < 4) { alert('A senha deve ter pelo menos 4 caracteres.'); return; }
                 const { data: ok } = await sb.rpc('admin_definir_senha', { p_nova: nova.trim() });
@@ -1815,7 +1865,7 @@ async function executarLimpezaBase() {
     const escopo = document.getElementById('limp-escopo').value;
 
     if (escopo === 'FABRICA') {
-        if (!confirm('⚠️ RESTAURAR ESTADO DE FÁBRICA\n\nIsso apagará PERMANENTEMENTE todos os dados desta conta (viagens, abastecimentos, rotas, diárias, documentos, jornada, lixeira e parâmetros), mantendo apenas seu login.\n\nDeseja continuar?')) return;
+        if (!confirm('⚠️ APAGAR TUDO?\n\nIsso vai limpar todas as viagens, abastecimentos, rotas, diárias e documentos do aplicativo.\n\nDeseja continuar?')) return;
         if (!confirm('❗ SEGUNDA CONFIRMAÇÃO:\n\nTem certeza absoluta? Essa ação NÃO pode ser desfeita pela lixeira!')) return;
     } else {
         const vAlvo = document.getElementById('limp-veiculo').value;
@@ -2032,6 +2082,14 @@ function cadastrarPlacaNoVinculo() {
     if (!db.veiculos) db.veiculos = ['PADRAO'];
     if (!db.veiculos.includes(p)) db.veiculos.push(p);
     atualizarSelectPlacasVinculo(p);
+
+    if (confirm(`🚛 Placa ${p} cadastrada!\n\nDeseja ativá-la agora no topo do aplicativo para iniciar suas viagens nela?`)) {
+        db.veiculoAtivo = p;
+        document.getElementById('modal-vincular').style.display = 'none';
+        localStorage.setItem(chaveUser('frotaAppDB'), JSON.stringify(db));
+        renderizarTudo();
+        salvarNaNuvem(true);
+    }
 }
 
 function limparPlacasVaziasSilencioso() {
@@ -2050,10 +2108,11 @@ function vincularPorPeriodo(e) {
     if (typeof fecharMenuEngrenagem === 'function') fecharMenuEngrenagem();
     if (document.activeElement) document.activeElement.blur();
     if (window.getSelection) window.getSelection().removeAllRanges();
-    atualizarSelectPlacasVinculo();
+        atualizarSelectPlacasVinculo();
     document.getElementById('vinc-dt-ini').value = '';
     document.getElementById('vinc-dt-fim').value = '';
-    document.getElementById('vinc-apenas-sem-placa').checked = true;
+    document.getElementById('vinc-sobrescrever-placas').checked = false;
+    document.getElementById('vinc-sobrescrever-docs').checked = false;
     const placasReais = (db.veiculos || []).filter(v => v !== 'PADRAO');
     setTimeout(() => {
         if (window.getSelection) window.getSelection().removeAllRanges();
@@ -2070,10 +2129,10 @@ function confirmarVinculoPeriodo() {
         alert('Selecione uma placa ou clique em "+ Nova" para cadastrar antes de confirmar.');
         return;
     }
-    const dtIni = document.getElementById('vinc-dt-ini').value;
+       const dtIni = document.getElementById('vinc-dt-ini').value;
     const dtFim = document.getElementById('vinc-dt-fim').value;
-    const apenasSemPlaca = document.getElementById('vinc-apenas-sem-placa').checked;
-    const vincularDocs = document.getElementById('vinc-docs').checked;
+    const apenasSemPlaca = !document.getElementById('vinc-sobrescrever-placas').checked;
+    const apenasDocsSemPlaca = !document.getElementById('vinc-sobrescrever-docs').checked;
     const periodoTxt = (dtIni || dtFim) ? `no período (${formatarDataBR(dtIni) || 'início'} a ${formatarDataBR(dtFim) || 'hoje'})` : 'de TODO o histórico';
 
     // Simula antes para medir o impacto (se vai sobrescrever outras placas)
@@ -2098,14 +2157,12 @@ function confirmarVinculoPeriodo() {
             qtdA++;
         }
     });
-    if (vincularDocs) {
         (db.documentos || []).forEach(d => {
-            const plAtual = String(d.veiculo || 'PADRAO').trim().toUpperCase();
-            if (apenasSemPlaca && plAtual !== 'PADRAO') return;
-            if (plAtual !== 'PADRAO' && plAtual !== vAlvo) placasSubstituidas.add(plAtual);
-            qtdD++;
-        });
-    }
+        const plAtual = String(d.veiculo || 'PADRAO').trim().toUpperCase();
+        if (apenasDocsSemPlaca && plAtual !== 'PADRAO') return;
+        if (plAtual !== 'PADRAO' && plAtual !== vAlvo) placasSubstituidas.add(plAtual);
+        qtdD++;
+    });
     const totalBase = (db.viagens?.length || 0) + (db.abastecimentos?.length || 0) + (db.documentos?.length || 0);
     if (totalBase === 0) {
         if (!confirm(`🔗 Ativar a placa ${vAlvo} como veículo principal para os próximos lançamentos?`)) return;
@@ -2118,15 +2175,21 @@ function confirmarVinculoPeriodo() {
         return;
     }
 
-    if (qtdV === 0 && qtdA === 0 && qtdD === 0) {
-        alert(apenasSemPlaca
-            ? `⚠️ Nenhum registro "Sem Placa" encontrado ${periodoTxt}.\n\nSe deseja transferir registros que já estão em outra placa, desmarque a caixa "Apenas registros ainda SEM placa" e clique em Vincular novamente.`
-            : `⚠️ Nenhum registro encontrado ${periodoTxt}.`);
+       if (qtdV === 0 && qtdA === 0 && qtdD === 0) {
+        if (db.veiculoAtivo !== vAlvo && confirm(`ℹ️ Nenhum registro pendente encontrado para transferir ${periodoTxt}.\n\nDeseja apenas selecionar a placa ${vAlvo} como veículo ativo no topo para lançar novas viagens?`)) {
+            db.veiculoAtivo = vAlvo;
+            document.getElementById('modal-vincular').style.display = 'none';
+            localStorage.setItem(chaveUser('frotaAppDB'), JSON.stringify(db));
+            renderizarTudo();
+            salvarNaNuvem(true);
+        } else {
+            alert(`⚠️ Não achei nenhuma viagem ou abastecimento sem placa nessa data.\n\nPara puxar de outro caminhão, marque a primeira caixinha acima e tente de novo.`);
+        }
         return;
     }
     let msgConfirma = `🔗 Confirmar vínculo à placa ${vAlvo} ${periodoTxt}?\n• ${qtdV} viagem(ns) | ${qtdA} abastecimento(s) | ${qtdD} documento(s)`;
     if (placasSubstituidas.size > 0) {
-        msgConfirma += `\n\n⚠️ ATENÇÃO AO IMPACTO:\nRegistros atualmente vinculados à(s) placa(s) ${[...placasSubstituidas].join(', ')} serão transferidos para ${vAlvo} (isso alterará o cálculo por veículo).`;
+        msgConfirma += `\n\n⚠️ Atenção: Isso vai tirar os registros da placa ${[...placasSubstituidas].join(', ')} e passar para a placa ${vAlvo}. Confirmar?`;
     }
     if (!confirm(msgConfirma)) return;
 
@@ -2145,13 +2208,11 @@ function confirmarVinculoPeriodo() {
         const dtRef = String(a.data || '').slice(0, 10);
         if ((!dtIni || dtRef >= dtIni) && (!dtFim || dtRef <= dtFim)) a.veiculo = vAlvo;
     });
-    if (vincularDocs) {
         (db.documentos || []).forEach(d => {
-            const plAtual = String(d.veiculo || 'PADRAO').trim().toUpperCase();
-            if (apenasSemPlaca && plAtual !== 'PADRAO') return;
-            d.veiculo = vAlvo;
-        });
-    }
+        const plAtual = String(d.veiculo || 'PADRAO').trim().toUpperCase();
+        if (apenasDocsSemPlaca && plAtual !== 'PADRAO') return;
+        d.veiculo = vAlvo;
+    });
 
     db.veiculoAtivo = vAlvo;
     document.getElementById('modal-vincular').style.display = 'none';
@@ -2165,9 +2226,9 @@ function desvincularPorPeriodo() {
         alert('Selecione uma placa para desvincular.');
         return;
     }
-    const dtIni = document.getElementById('vinc-dt-ini').value;
+            const dtIni = document.getElementById('vinc-dt-ini').value;
     const dtFim = document.getElementById('vinc-dt-fim').value;
-    const desvincDocs = document.getElementById('vinc-docs').checked;
+    const desvincDocs = document.getElementById('vinc-sobrescrever-docs').checked;
     const periodoTxt = (dtIni || dtFim) ? `no período (${formatarDataBR(dtIni) || 'início'} a ${formatarDataBR(dtFim) || 'hoje'})` : 'de TODO o histórico';
 
     let qtdV = 0, qtdA = 0, qtdD = 0;
@@ -2194,9 +2255,7 @@ function desvincularPorPeriodo() {
         return;
     }
 
-    const msgConfirma = `🔓 Desvincular APENAS a placa ${vAlvo} ${periodoTxt}?\n` +
-        `• ${qtdV} viagem(ns) | ${qtdA} abastecimento(s) | ${qtdD} documento(s)\n\n` +
-        `⚠️ IMPACTO: Esses registros voltarão para "Sem Placa (Novos)" e um ponto de restauração ficará salvo por 15 dias. Continuar?`;
+const msgConfirma = `🔓 Tirar a placa ${vAlvo} de ${qtdV} viagem(ns), ${qtdA} abastecimento(s) e ${qtdD} documento(s)?\n\nEles vão ficar como "Sem Placa". Continuar?`;
     if (!confirm(msgConfirma)) return;
 
     // Salva ponto de restauração (15d) antes de desvincular
@@ -2254,7 +2313,26 @@ function buscarRotograma() {
 }
 
 function sincronizarRotograma(o, d, c, km, isEstimado = true, origemKm = 'odometro') {
-    const idx = db.rotogramas.findIndex(r => r.origem === o && r.destino === d && (r.cliente || '').toLowerCase() === (c || '').toLowerCase());
+    const cliNorm = (c || '').trim().toLowerCase();
+    let idx = db.rotogramas.findIndex(r =>
+        r.origem === o &&
+        r.destino === d &&
+        (r.cliente || '').trim().toLowerCase() === cliNorm
+    );
+
+    // Se existir a rota exata ainda sem cliente preenchido, aproveita-a para este cliente
+    if (idx < 0 && cliNorm) {
+        const idxSemCliente = db.rotogramas.findIndex(r =>
+            r.origem === o &&
+            r.destino === d &&
+            !(r.cliente || '').trim()
+        );
+        if (idxSemCliente >= 0) {
+            db.rotogramas[idxSemCliente].cliente = c;
+            idx = idxSemCliente;
+        }
+    }
+
     if (idx >= 0) {
         if (!isEstimado) {
             db.rotogramas[idx].km = km;
@@ -2329,6 +2407,13 @@ function escaparHTML(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function dataLocalISO(dt = new Date()) {
+    const ano = dt.getFullYear();
+    const mes = String(dt.getMonth() + 1).padStart(2, '0');
+    const dia = String(dt.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
 }
 
 function padronizarCidadeUF(texto) {
@@ -2519,15 +2604,28 @@ function adicionarViagem() {
 
         const motoristaDigitouKm = kmDigitadoViagem > 0 && (!rotaExistente || rotaExistente.estimado || kmDigitadoViagem !== rotaExistente.km);
 
+                const rotaExataCliente = db.rotogramas.find(r =>
+            r.origem === origem &&
+            r.destino === destino &&
+            (r.cliente || '').trim().toLowerCase() === cliente.toLowerCase()
+        );
+
         if (motoristaDigitouKm) {
             kmRotograma = kmDigitadoViagem;
             rotogramaEstimado = true;
             origemKm = 'motorista';
             sincronizarRotograma(origem, destino, cliente, kmRotograma, true, 'motorista');
+        } else if (rotaExataCliente && rotaExataCliente.km > 0) {
+            kmRotograma = rotaExataCliente.km;
+            rotogramaEstimado = !!rotaExataCliente.estimado;
+            origemKm = rotaExataCliente.origemKm || (rotogramaEstimado ? 'odometro' : '');
         } else if (rotaExistente && rotaExistente.km > 0) {
             kmRotograma = rotaExistente.km;
-            rotogramaEstimado = !!rotaExistente.estimado;
-            origemKm = rotaExistente.origemKm || (rotogramaEstimado ? 'odometro' : '');
+            rotogramaEstimado = true;
+            origemKm = rotaExistente.origemKm || 'odometro';
+            if (cliente) {
+                sincronizarRotograma(origem, destino, cliente, kmRotograma, true, origemKm);
+            }
         } else {
             kmRotograma = kmRealViagem;
             rotogramaEstimado = true;
@@ -2593,26 +2691,38 @@ function editarAbastecimento(id) {
     document.getElementById('a-edit-id').value = a.id; document.getElementById('a-data').value = a.data;
     document.getElementById('a-posto').value = a.posto; document.getElementById('a-km').value = formatarMilhar(a.km) || '';
     document.getElementById('a-litros').value = a.litros ? formatarDecimalBR(Math.round(a.litros * 100)) : '';
-    document.getElementById('a-arla').value = a.arla ? formatarDecimalBR(Math.round(a.arla * 100)) : '';
+        document.getElementById('a-arla').value = a.arla ? formatarDecimalBR(Math.round(a.arla * 100)) : '';
     document.getElementById('a-valor').value = a.valor ? formatarDecimalBR(Math.round(a.valor * 100)) : '';
+    const chkTc = document.getElementById('a-tanque-cheio');
+    if (chkTc) chkTc.checked = (a.tanqueCheio !== false);
     const btn = document.getElementById('btn-salvar-abast'); btn.innerText = '💾 Atualizar Abastecimento'; btn.className = 'btn-warning btn-big';
     document.getElementById('btn-cancelar-abast').style.display = 'inline-flex'; window.scrollTo({ top: 0, behavior: 'smooth' });
     document.getElementById('det-cad-abast')?.setAttribute('open', 'true');
 }
 function cancelarEdicaoAbast() {
     ['a-edit-id','a-posto','a-km','a-litros','a-arla','a-valor'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('a-data').value = new Date().toISOString().slice(0,10);
+    document.getElementById('a-data').value = dataLocalISO();
+    const chkTc = document.getElementById('a-tanque-cheio');
+    if (chkTc) chkTc.checked = true;
     const btn = document.getElementById('btn-salvar-abast'); btn.innerText = '⛽ Salvar Abastecimento'; btn.className = 'btn-primary btn-big';
     document.getElementById('btn-cancelar-abast').style.display = 'none';
 }
-function perguntarTanqueTrocaModal(placa, isPrimeiroDaTroca) {
+function perguntarTanqueTrocaModal(placa, isPrimeiroDaTroca, modo = 'novo') {
     return new Promise((resolve) => {
         const modal = document.getElementById('modal-tanque-troca');
+        const titulo = modal.querySelector('h3');
         const txt = document.getElementById('txt-modal-tanque');
-        const nomeVeic = placa === 'PADRAO' ? 'este veículo' : `a placa ${placa}`;
-        txt.innerHTML = isPrimeiroDaTroca
-            ? `Você assumiu <b>${nomeVeic}</b> recentemente.<br><br>Este abastecimento <b>completou o tanque</b> até a boca?`
-            : `O abastecimento anterior de <b>${nomeVeic}</b> foi marcado como parcial.<br><br>Neste abastecimento você conseguiu <b>completar o tanque</b>?`;
+        const nomeVeic = placa === 'PADRAO' ? 'o veículo anterior' : `a placa ${escaparHTML(placa)}`;
+
+                if (modo === 'anterior') {
+            if (titulo) titulo.innerText = '⛽ Conferência do Caminhão Anterior';
+            txt.innerHTML = `Você mudou de caminhão. No último abastecimento que você fez no <b>${nomeVeic}</b>, você <b>encheu o tanque</b> até a boca?`;
+        } else {
+            if (titulo) titulo.innerText = '⛽ Conferência de Tanque (Caminhão Atual)';
+            txt.innerHTML = isPrimeiroDaTroca
+                ? `Você pegou <b>${nomeVeic}</b> agora.<br><br>Neste abastecimento, você <b>encheu o tanque</b> até a boca?`
+                : `O abastecimento anterior de <b>${nomeVeic}</b> não encheu o tanque.<br><br>Neste abastecimento você conseguiu <b>encher até a boca</b>?`;
+        }
         modal.style.display = 'flex';
 
         document.getElementById('btn-tanque-sim').onclick = () => { modal.style.display = 'none'; resolve('cheio'); };
@@ -2638,9 +2748,11 @@ async function adicionarAbastecimento() {
         litros: lerDecimalBR('a-litros'),
         arla: lerDecimalBR('a-arla'),
         valor: lerDecimalBR('a-valor'),
-        primeiroDaTroca: antigo ? !!antigo.primeiroDaTroca : false,
-        tanqueCheio: antigo ? (antigo.tanqueCheio !== false) : true,
-        alertaTanqueDispensado: antigo ? !!antigo.alertaTanqueDispensado : false
+                       primeiroDaTroca: antigo ? !!antigo.primeiroDaTroca : false,
+        tanqueCheio: modoAdminAtivo
+            ? !!document.getElementById('a-tanque-cheio')?.checked
+            : (antigo ? (antigo.tanqueCheio !== false) : true),
+        alertaTanqueDispensado: modoAdminAtivo ? false : (antigo ? !!antigo.alertaTanqueDispensado : false)
     };
 
     if (item.posto.toLowerCase().includes('garagem')) {
@@ -2651,7 +2763,7 @@ async function adicionarAbastecimento() {
     if (!item.data || !item.litros) { alert('Preencha Data e Litros.'); return; }
 
     // Verifica troca de placa ou pendência de confirmação de tanque cheio (apenas em novos lançamentos)
-    if (!editId) {
+    if (!editId && !modoAdminAtivo) {
         const todosAbast = [...(db.abastecimentos || [])].sort((a, b) => `${a.data}T${a.hora || '00:00'}`.localeCompare(`${b.data}T${b.hora || '00:00'}`) || (a.km - b.km));
         const ultimoGeral = todosAbast[todosAbast.length - 1];
         const abastPlaca = todosAbast.filter(a => (a.veiculo || 'PADRAO') === veicAtivo);
@@ -2669,9 +2781,28 @@ async function adicionarAbastecimento() {
             }
         }
 
-        if (houveTrocaPlaca || cicloPendenteTanque) {
+                if (houveTrocaPlaca || cicloPendenteTanque) {
+            // 1ª Pergunta (se houve troca de veículo): confirma fechamento do último abastecimento da placa anterior
+            if (houveTrocaPlaca && ultimoGeral) {
+                const placaAnt = ultimoGeral.veiculo || 'PADRAO';
+                const temViagensAnt = (db.viagens || []).some(v => (v.veiculo || 'PADRAO') === placaAnt);
+                if (placaAnt !== veicAtivo && temViagensAnt && !ultimoGeral.fechamentoTrocaConfirmado) {
+                    const respAnt = await perguntarTanqueTrocaModal(placaAnt, false, 'anterior');
+                    ultimoGeral.fechamentoTrocaConfirmado = true;
+                    if (respAnt === 'cheio') {
+                        ultimoGeral.tanqueCheio = true;
+                    } else if (respAnt === 'parcial') {
+                        ultimoGeral.tanqueCheio = false;
+                    } else {
+                        ultimoGeral.tanqueCheio = false;
+                        ultimoGeral.alertaTanqueDispensado = true;
+                    }
+                }
+            }
+
+            // 2ª Pergunta: confirma se este abastecimento no veículo atual completou o tanque
             item.primeiroDaTroca = houveTrocaPlaca;
-            const resp = await perguntarTanqueTrocaModal(veicAtivo, houveTrocaPlaca);
+            const resp = await perguntarTanqueTrocaModal(veicAtivo, houveTrocaPlaca, 'novo');
             if (resp === 'cheio') {
                 item.tanqueCheio = true;
             } else if (resp === 'parcial') {
@@ -2679,7 +2810,7 @@ async function adicionarAbastecimento() {
             } else {
                 item.tanqueCheio = false;
                 item.alertaTanqueDispensado = true;
-                alert('⚠️ Aviso dispensado. Sem a confirmação de tanque cheio, a média deste trecho será estimada pela referência do veículo.');
+                alert('⚠️ Tudo bem! Como não confirmou o tanque cheio, a média será calculada pelo padrão do caminhão.');
             }
         }
     }
@@ -2708,7 +2839,7 @@ function editarDiaria(id) {
     document.getElementById('btn-cancelar-diaria').style.display = 'inline-flex';
 }
 function cancelarEdicaoDiaria() {
-    document.getElementById('d-edit-id').value = ''; document.getElementById('d-data').value = new Date().toISOString().slice(0,10);
+    document.getElementById('d-edit-id').value = ''; document.getElementById('d-data').value = dataLocalISO();
     const btn = document.getElementById('btn-salvar-diaria'); btn.innerText = '➕ Lançar Diária'; btn.className = 'btn-primary';
     document.getElementById('btn-cancelar-diaria').style.display = 'none';
 }
@@ -3258,11 +3389,19 @@ function calcularComissao() {
     const pct = (mMeta > 0 && mAlc > 0) ? ((mAlc - mMeta) / mMeta) * 100 : 0;
     let idx = pct <= -15.1 ? 0.5 : pct <= -10.1 ? 0.6 : pct <= -5.1 ? 0.7 : pct < 0 ? 0.8 : pct <= 5 ? 1.5 : pct <= 10 ? 1.6 : pct <= 15 ? 1.7 : pct <= 20 ? 1.8 : 1.9;
 
-    const pctFixa = regraGeral.comissao / 100;
-    const temMovimento = viagensAtivas.length > 0 || listaAbastValidos.length > 0;
-    const valorBonusViol = violacoes === 0 ? regraGeral.bonusViolacoes : (violacoes === 1 ? regraGeral.bonusViolacoes * 0.5 : 0);
-    const valorBonusCerca = cerca === 0 ? regraGeral.bonusCerca : 0;
-    const bonus = temMovimento ? (valorBonusViol + valorBonusCerca) : 0;
+        const pctFixa = regraGeral.comissao / 100;
+    let bonus = 0;
+    placasEnvolvidas.forEach(pl => {
+        const vPl = viagensAtivas.filter(v => (v.veiculo || 'PADRAO') === pl);
+        const aPl = listaAbastValidos.filter(a => (a.veiculo || 'PADRAO') === pl);
+        if (vPl.length === 0 && aPl.length === 0) return;
+
+        const violPl = vPl.reduce((acc, v) => acc + (parseInt(v.violacoes, 10) || 0), 0);
+        const cercaPl = vPl.reduce((acc, v) => acc + (parseInt(v.cerca, 10) || 0), 0);
+        const bViol = violPl === 0 ? regraGeral.bonusViolacoes : (violPl === 1 ? regraGeral.bonusViolacoes * 0.5 : 0);
+        const bCerca = cercaPl === 0 ? regraGeral.bonusCerca : 0;
+        bonus += (bViol + bCerca);
+    });
     const freteLiq = freteB - impT, fatMenosComb = Math.max(0, freteB - custoC), base = Math.max(0, freteB - custoC - (freteB * pctFixa));
     const comissao = (base * pctFixa) + (base * (idx / 100)) + bonus;
 
@@ -3298,9 +3437,10 @@ function calcularComissao() {
         document.getElementById('qtd-a-periodo').innerText = abastF.length;
     document.querySelector('#tabela-comissao-abast tbody').innerHTML = [...abastF]
         .sort((a, b) => a.data.localeCompare(b.data) || (a.km - b.km))
-        .map(a => {
-            const seloAbast = a.primeiroDaTroca ? ` <span class="badge" style="background:#fef3c7; color:#92400e;">🔄 1º Troca</span>` : '';
-            return `<tr><td>${formatarDataBR(a.data)}</td><td>${escaparHTML(a.posto)}${seloAbast}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`;
+                .map(a => {
+            const seloTroca = a.primeiroDaTroca ? ` <span class="badge" style="background:#fef3c7; color:#92400e;">🔄 1º Troca</span>` : '';
+            const seloIgn = a.alertaTanqueDispensado ? ` <span class="badge badge-danger">🚫 Ignorado (Parcial)</span>` : (a.tanqueCheio === false ? ` <span class="badge badge-warning">⏳ Parcial</span>` : '');
+            return `<tr><td>${formatarDataBR(a.data)}</td><td>${escaparHTML(a.posto)}${seloTroca}${seloIgn}</td><td>${formatarMilhar(a.km)}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>${a.valor.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`;
         })
         .join('');
 }
@@ -3344,7 +3484,7 @@ function renderizarTudo() {
         const opcoesCom = [...placasReais, ...(temSemPlacaCom ? ['PADRAO'] : [])];
         selCom.innerHTML = `<option value="TODOS">Todos os Veículos (Soma Geral)</option>` + opcoesCom.map(v => `<option value="${v}" ${v === valAtual ? 'selected' : ''}>${v === 'PADRAO' ? 'Sem Placa' : v}</option>`).join('');
     }
-               const isPlacaReal = vAtivo && vAtivo !== 'PADRAO' && vAtivo !== 'TODOS';
+        const isPlacaReal = vAtivo && vAtivo !== 'PADRAO' && vAtivo !== 'TODOS';
     const conjAtivo = obterDadosConjuntoPlaca(vAtivo);
     const lblPlacas = document.getElementById('lbl-cfg-placas');
     const inpPlacas = document.getElementById('cfg-placas');
@@ -3373,7 +3513,7 @@ function renderizarTudo() {
     const elPesosHeader = document.getElementById('header-pesos-conjunto');
     if (elPesosHeader) {
         if (isPlacaReal && (conjAtivo.tara > 0 || conjAtivo.lotacao > 0 || conjAtivo.pbtc > 0)) {
-            const tTxt = conjAtivo.tara > 0 ? `${formatarMilhar(conjAtivo.tara)} kg` : '-';
+        const tTxt = conjAtivo.tara > 0 ? `${formatarMilhar(conjAtivo.tara)} kg` : '-';
             const lTxt = conjAtivo.lotacao > 0 ? `${formatarMilhar(conjAtivo.lotacao)} kg` : '-';
             const pTxt = conjAtivo.pbtc > 0 ? `${formatarMilhar(conjAtivo.pbtc)} kg` : '-';
             elPesosHeader.innerHTML = `
@@ -3401,7 +3541,7 @@ const rotHtml = v.kmRotograma > 0 ? (formatarMilhar(v.kmRotograma) + seloRotV) :
                 ? ` <span class="badge badge-danger" style="cursor:pointer;" title="Toque para incluir na comissão" onclick="alternarInclusaoViagemComissao(${v.id})">🚫 1ª Viagem (Desconsiderada)</span>`
                 : ` <span class="badge" style="background:#e0e7ff; color:#1e3a8a; cursor:pointer;" title="Toque para desconsiderar da comissão" onclick="alternarInclusaoViagemComissao(${v.id})">🔄 1ª Viagem (Incluída)</span>`)
             : '';
-        const estiloDesconsiderada = (modoAdminAtivo && v.primeiraViagemPlaca && v.incluirNaComissao === false) ? 'opacity:0.62;' : '';
+                const estiloDesconsiderada = (modoAdminAtivo && v.primeiraViagemPlaca && v.incluirNaComissao === false) ? 'opacity:0.62;' : '';
         const chkTd = modoAdminAtivo ? `<td class="no-print col-chk-lote"><input type="checkbox" class="chk-lote chk-item-viagens" value="${v.id}" onchange="atualizarBarraLote('viagens')"></td>` : '';
         const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('viagens',${v.id})">X</button>` : '';
         return `<tr data-dt="${escaparHTML(v.dataSaida.slice(0, 10))}" style="${estiloDesconsiderada}">${chkTd}<td>${formatarDataHoraBR(v.dataSaida)}</td><td><b>${escaparHTML(v.origem)}</b> ➔ ${escaparHTML(v.destino)}${seloPrimeiraV}</td><td>${escaparHTML(v.cliente)}</td><td>${escaparHTML(v.ctrc)}</td><td>${kmHtml}</td><td>${rotHtml}</td><td>R$ ${v.frete.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarViagem(${v.id})">✏️</button>${btnDel}</td></tr>`;
@@ -3415,10 +3555,18 @@ const rotHtml = v.kmRotograma > 0 ? (formatarMilhar(v.kmRotograma) + seloRotV) :
             return dtB.localeCompare(dtA) || (b.km - a.km) || (Number(b.id) - Number(a.id));
         })
         .slice(0, modoAdminAtivo ? undefined : 5)
-                .map(a => {
+        .map(a => {
             const chkTd = modoAdminAtivo ? `<td class="no-print col-chk-lote"><input type="checkbox" class="chk-lote chk-item-abastecimentos" value="${a.id}" onchange="atualizarBarraLote('abastecimentos')"></td>` : '';
-    const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button>` : '';
-            return `<tr data-dt="${escaparHTML(a.data)}">${chkTd}<td>${formatarDataBR(a.data)}</td><td>${escaparHTML(a.posto)}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button>${btnDel}</td></tr>`;
+            let seloStatusTanque = '';
+            if (modoAdminAtivo) {
+                if (a.alertaTanqueDispensado) {
+                    seloStatusTanque = ` <span class="badge badge-danger" title="Motorista optou por não informar">🚫 Ignorado (Parcial)</span>`;
+                } else if (a.tanqueCheio === false) {
+                    seloStatusTanque = ` <span class="badge badge-warning">⏳ Parcial</span>`;
+                }
+            }
+            const btnDel = modoAdminAtivo ? ` <button class="btn-danger btn-sm" onclick="removerItem('abastecimentos',${a.id})">X</button>` : '';
+            return `<tr data-dt="${escaparHTML(a.data)}">${chkTd}<td>${formatarDataBR(a.data)}</td><td>${escaparHTML(a.posto)}${seloStatusTanque}</td><td>${formatarMilhar(a.km) || '0'}</td><td>${a.litros.toFixed(2)}</td><td>${a.arla.toFixed(2)}</td><td>R$ ${a.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="no-print"><button class="btn-warning btn-sm" onclick="editarAbastecimento(${a.id})">✏️</button>${btnDel}</td></tr>`;
         }).join('');
 
     const tbMacrosAntiga = document.querySelector('#tabela-macros tbody');
@@ -3522,6 +3670,10 @@ function lerDataBRParaISO(str) {
     return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
 }
 
+function abrirModalImportarExportar() {
+    abrirModalExportar();
+}
+
 function abrirModalExportar() {
     const abaAtiva = document.querySelector('.tab-content.active')?.id || 'viagens';
     const nomes = {
@@ -3567,7 +3719,11 @@ function formatarViagensPlanilha(lista) {
             'Km rodado carregado': !isVazio ? kmRodado : '',
             'Violações Vel./Freada': v.violacoes || 0,
             'Violações Cerca': v.cerca || 0,
-            'Veículo': v.veiculo || 'PADRAO'
+            'Veículo': v.veiculo || 'PADRAO',
+            'Rotograma Estimado': v.rotogramaEstimado ? 'Sim' : 'Não',
+            'Origem Km': v.origemKm || '',
+            '1ª Viagem Placa': v.primeiraViagemPlaca ? 'Sim' : 'Não',
+            'Incluir Comissão': v.incluirNaComissao === false ? 'Não' : 'Sim'
         };
     });
 }
@@ -3580,7 +3736,10 @@ function formatarAbastPlanilha(lista) {
         'combustível  (Lts.)': a.litros || 0,
         'Arla (Lts.)': a.arla || 0,
         'Valor (R$)': a.valor || 0,
-        'Veículo': a.veiculo || 'PADRAO'
+        'Veículo': a.veiculo || 'PADRAO',
+        'Tanque Cheio': a.tanqueCheio === false ? 'Não' : 'Sim',
+        '1º Abast. Troca': a.primeiroDaTroca ? 'Sim' : 'Não',
+        'Alerta Dispensado': a.alertaTanqueDispensado ? 'Sim' : 'Não'
     }));
 }
 
@@ -3631,7 +3790,9 @@ function formatarRotasPlanilha(lista) {
         'Origem': r.origem || '',
         'Destino': r.destino || '',
         'Cliente': r.cliente || '',
-        'Distância (Km)': r.km || 0
+        'Distância (Km)': r.km || 0,
+        'Estimada': r.estimado ? 'Sim' : 'Não',
+        'Origem Km': r.origemKm || ''
     }));
 }
 
@@ -3706,7 +3867,7 @@ function executarExportacao(formato) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDiariasPlanilha(filtrarPeriodo(db.diarias, 'data', false))), "Diarias");
     } else if (abaAtiva === 'documentos') {
         const docs = db.documentos.filter(d => veicFiltro === 'TODOS' || (d.veiculo || 'PADRAO') === veicFiltro);
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDocsPlanilha(docs)), "Documentos");
+        XLSX.utils.book_append_sheet(wb, criarAbaDocumentosFormatada(docs, veicFiltro), "Documentos");
     } else if (abaAtiva === 'rotogramas') {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarRotasPlanilha(db.rotogramas)), "Rotogramas");
     } else if (abaAtiva === 'comissao') {
@@ -3735,20 +3896,68 @@ function executarExportacao(formato) {
     XLSX.writeFile(wb, `Frota_${abaAtiva}_${tagPeriodo}.xlsx`);
 }
 
+function criarAbaDocumentosFormatada(docs, veicFiltro) {
+    const placasReais = (db.veiculos || []).filter(v => v !== 'PADRAO');
+    const placaAlvo = (veicFiltro && veicFiltro !== 'TODOS' && veicFiltro !== 'PADRAO')
+        ? veicFiltro
+        : (db.veiculoAtivo && db.veiculoAtivo !== 'TODOS' && db.veiculoAtivo !== 'PADRAO')
+            ? db.veiculoAtivo
+            : (placasReais[placasReais.length - 1] || '');
+
+    const conj = obterDadosConjuntoPlaca(placaAlvo);
+    const tituloConjunto = conj.placas
+        ? `Conjunto ${conj.placas} (Tara: ${conj.tara || 0} | Lotação: ${conj.lotacao || 0} | PBTC: ${conj.pbtc || 0})`
+        : 'Documentos e Equipamentos da Frota';
+
+    const ws = XLSX.utils.aoa_to_sheet([[tituloConjunto]]);
+    XLSX.utils.sheet_add_json(ws, formatarDocsPlanilha(docs), { origin: 'A2' });
+    return ws;
+}
+
 function exportarBackupCompletoExcel() {
     if (typeof XLSX === 'undefined') return;
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDocsPlanilha(db.documentos)), "Documentos");
+    XLSX.utils.book_append_sheet(wb, criarAbaDocumentosFormatada(db.documentos, db.veiculoAtivo), "Documentos");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarViagensPlanilha(db.viagens)), "Controle de Viagens");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarAbastPlanilha(db.abastecimentos)), "Abastecimentos");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarRotasPlanilha(db.rotogramas)), "Rotogramas");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarDiariasPlanilha(db.diarias)), "Diarias");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(formatarJornadaPlanilha(db.jornada?.eventos)), "Jornada");
+
+    const listaConjuntos = Object.entries(db.conjuntosPorPlaca || {}).map(([cavalo, c]) => ({
+        'Placa Caminhão': cavalo,
+        'Conjunto Completo': c.placas || cavalo,
+        'Carretas': c.carretas || '',
+        'Tara (kg)': c.tara || 0,
+        'Lotação (kg)': c.lotacao || 0,
+        'PBTC (kg)': c.pbtc || 0,
+        'Ativo': cavalo === db.veiculoAtivo ? 'Sim' : 'Não'
+    }));
+    if (listaConjuntos.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(listaConjuntos), "Conjuntos");
+    }
+
+    if ((db.regrasVigencia || []).length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.regrasVigencia.map(r => ({
+            'Vigência': r.vigencia,
+            'Comissão (%)': r.comissao,
+            'Média Carregado': r.mediaCarregado,
+            'Média Vazio': r.mediaVazio,
+            'Bônus Violações': r.bonusViolacoes,
+            'Bônus Cerca': r.bonusCerca,
+            'Almoço': r.almoco,
+            'Janta': r.janta,
+            'Pernoite': r.pernoite,
+            'Diesel Garagem': r.dieselGaragem,
+            'Arla Garagem': r.arlaGaragem
+        }))), "Parametros");
+    }
+
     if (db.lixeira?.length > 0) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.lixeira.map(e => ({
-        'Data/Hora': e.dataHora, 'Evento': e.tipoEvento, 'Tabela': e.colecao, 'Dados': JSON.stringify(e.item)
-    }))), "Lixeira");
-}
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.lixeira.map(e => ({
+            'Data/Hora': e.dataHora, 'Evento': e.tipoEvento, 'Tabela': e.colecao, 'Dados': JSON.stringify(e.item)
+        }))), "Lixeira");
+    }
     XLSX.writeFile(wb, `Backup_Completo_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
@@ -3896,11 +4105,60 @@ function importarExcel(e) {
             const matriz = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
             let tipo = '', cols = {};
 
-            matriz.forEach(linha => {
+                        matriz.forEach(linha => {
                 const celulas = linha.map(c => String(c).trim());
+
+                const mConj = celulas[0]?.match(/^Conjunto\s+([A-Z0-9\s\/]+)\s*\(Tara:\s*(\d+)\s*\|\s*Lotação:\s*(\d+)\s*\|\s*PBTC:\s*(\d+)\)/i);
+                if (mConj) {
+                    const partesPl = mConj[1].split('/').map(s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+                    const cavalo = partesPl[0];
+                    if (cavalo) {
+                        if (!db.veiculos) db.veiculos = ['PADRAO'];
+                        if (!db.veiculos.includes(cavalo)) db.veiculos.push(cavalo);
+                        if (!db.conjuntosPorPlaca) db.conjuntosPorPlaca = {};
+                        db.conjuntosPorPlaca[cavalo] = {
+                            placas: partesPl.join(' / '),
+                            carretas: partesPl.slice(1).join(' / '),
+                            tara: parseInt(mConj[2], 10) || 0,
+                            lotacao: parseInt(mConj[3], 10) || 0,
+                            pbtc: parseInt(mConj[4], 10) || 0
+                        };
+                        db.veiculoAtivo = cavalo;
+                    }
+                    return;
+                }
+
+                if (celulas.includes('Placa Caminhão') && celulas.includes('Tara (kg)')) {
+                    tipo = 'conjunto';
+                    cols = {
+                        pl: celulas.indexOf('Placa Caminhão'), comp: celulas.indexOf('Conjunto Completo'),
+                        car: celulas.indexOf('Carretas'), tara: celulas.indexOf('Tara (kg)'),
+                        lot: celulas.indexOf('Lotação (kg)'), pbtc: celulas.indexOf('PBTC (kg)'),
+                        ativo: celulas.indexOf('Ativo')
+                    };
+                    return;
+                }
+
+                if (celulas.includes('Vigência') && celulas.includes('Comissão (%)')) {
+                    tipo = 'parametro';
+                    cols = {
+                        vig: celulas.indexOf('Vigência'), com: celulas.indexOf('Comissão (%)'),
+                        mc: celulas.indexOf('Média Carregado'), mv: celulas.indexOf('Média Vazio'),
+                        bv: celulas.indexOf('Bônus Violações'), bc: celulas.indexOf('Bônus Cerca'),
+                        al: celulas.indexOf('Almoço'), ja: celulas.indexOf('Janta'),
+                        pe: celulas.indexOf('Pernoite'), dg: celulas.indexOf('Diesel Garagem'),
+                        ag: celulas.indexOf('Arla Garagem')
+                    };
+                    return;
+                }
+
                 if (celulas.includes('Origem') && celulas.includes('Distância (Km)')) {
                     tipo = 'rotograma';
-                    cols = { o: celulas.indexOf('Origem'), d: celulas.indexOf('Destino'), c: celulas.indexOf('Cliente'), k: celulas.indexOf('Distância (Km)') };
+                    cols = {
+                        o: celulas.indexOf('Origem'), d: celulas.indexOf('Destino'),
+                        c: celulas.indexOf('Cliente'), k: celulas.indexOf('Distância (Km)'),
+                        est: celulas.indexOf('Estimada'), origKm: celulas.indexOf('Origem Km')
+                    };
                     return;
                 }
                 if (celulas.includes('Cidade Origem')) {
@@ -3913,7 +4171,9 @@ function importarExcel(e) {
                         nf: celulas.findIndex(x => x.includes('CTRC')), fr: celulas.indexOf('$ Frete'),
                         imp: celulas.findIndex(x => x.includes('Imposto')), rot: celulas.indexOf('Km no Rotograma'),
                         cli: celulas.indexOf('Cliente'), viol: celulas.indexOf('Violações Vel./Freada'),
-                        cerca: celulas.indexOf('Violações Cerca'), veic: celulas.indexOf('Veículo')
+                        cerca: celulas.indexOf('Violações Cerca'), veic: celulas.indexOf('Veículo'),
+                        rotEst: celulas.indexOf('Rotograma Estimado'), origKm: celulas.indexOf('Origem Km'),
+                        primV: celulas.indexOf('1ª Viagem Placa'), incCom: celulas.indexOf('Incluir Comissão')
                     };
                     return;
                 }
@@ -3924,7 +4184,13 @@ function importarExcel(e) {
                 }
                 if (celulas.includes('Posto') && celulas.includes('km')) {
                     tipo = 'abast';
-                    cols = { dt: celulas.indexOf('Data'), p: celulas.indexOf('Posto'), k: celulas.indexOf('km'), l: celulas.findIndex(x => x.includes('combustível')), a: celulas.findIndex(x => x.includes('Arla')), v: celulas.findIndex(x => x.includes('Valor')), veic: celulas.indexOf('Veículo') };
+                    cols = {
+                        dt: celulas.indexOf('Data'), p: celulas.indexOf('Posto'), k: celulas.indexOf('km'),
+                        l: celulas.findIndex(x => x.includes('combustível')), a: celulas.findIndex(x => x.includes('Arla')),
+                        v: celulas.findIndex(x => x.includes('Valor')), veic: celulas.indexOf('Veículo'),
+                        tc: celulas.indexOf('Tanque Cheio'), pt: celulas.indexOf('1º Abast. Troca'),
+                        ad: celulas.indexOf('Alerta Dispensado')
+                    };
                     return;
                 }
                 if (celulas.includes('Data') && celulas.includes('Almoço') && celulas.includes('Pernoite')) {
@@ -3960,8 +4226,16 @@ function importarExcel(e) {
                     const p = celulas[idxCol].trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
                     return (!p || p === 'PADRAO' || p === 'SEMPLACA') ? 'PADRAO' : p.slice(0, 7);
                 };
-                if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) {
-                    const obj = { id: Date.now() + (seq++), origem: padronizarCidadeUF(celulas[cols.o]), destino: padronizarCidadeUF(celulas[cols.d]), cliente: padronizarTexto(celulas[cols.c] || ''), km: parseFloat(linha[cols.k]) || 0, estimado: false };
+                                if (tipo === 'rotograma' && celulas[cols.o] && celulas[cols.d] && parseFloat(linha[cols.k]) > 0) {
+                    const obj = {
+                        id: Date.now() + (seq++),
+                        origem: padronizarCidadeUF(celulas[cols.o]),
+                        destino: padronizarCidadeUF(celulas[cols.d]),
+                        cliente: padronizarTexto(celulas[cols.c] || ''),
+                        km: parseFloat(linha[cols.k]) || 0,
+                        estimado: cols.est >= 0 ? String(celulas[cols.est] || '').toLowerCase() === 'sim' : false,
+                        origemKm: cols.origKm >= 0 ? (celulas[cols.origKm] || '') : ''
+                    };
                     const candidatos = (db.rotogramas || []).filter(x => norm(x.origem) === norm(obj.origem) && norm(x.destino) === norm(obj.destino) && norm(x.cliente) === norm(obj.cliente));
                     if (candidatos.length === 0) novos.rotogramas.push(obj);
                     else if (candidatos.some(x => compararCamposImportacao('rotogramas', obj, x).length === 0)) ignoradosIdenticos++;
@@ -3979,7 +4253,19 @@ function importarExcel(e) {
                         divergentes.push({ tipo: 'documentos', item: obj, existenteId: alvo.id, placaExistente: alvo.veiculo, titulo: `📄 Documento: ${obj.nome}`, diffs: compararCamposImportacao('documentos', obj, alvo) });
                     }
                 } else if (tipo === 'abast' && celulas[cols.p] && parseFloat(linha[cols.l]) > 0) {
-                    const obj = { id: Date.now() + (seq++), veiculo: lerPlacaLinha(cols.veic), data: fmtData(linha[cols.dt]), posto: celulas[cols.p], km: parseFloat(linha[cols.k]) || 0, litros: parseFloat(linha[cols.l]) || 0, arla: parseFloat(linha[cols.a]) || 0, valor: parseFloat(linha[cols.v]) || 0 };
+                    const obj = {
+                        id: Date.now() + (seq++),
+                        veiculo: lerPlacaLinha(cols.veic),
+                        data: fmtData(linha[cols.dt]),
+                        posto: celulas[cols.p],
+                        km: parseFloat(linha[cols.k]) || 0,
+                        litros: parseFloat(linha[cols.l]) || 0,
+                        arla: parseFloat(linha[cols.a]) || 0,
+                        valor: parseFloat(linha[cols.v]) || 0,
+                        tanqueCheio: cols.tc >= 0 ? String(celulas[cols.tc] || '').toLowerCase() !== 'não' : true,
+                        primeiroDaTroca: cols.pt >= 0 ? String(celulas[cols.pt] || '').toLowerCase() === 'sim' : false,
+                        alertaTanqueDispensado: cols.ad >= 0 ? String(celulas[cols.ad] || '').toLowerCase() === 'sim' : false
+                    };
                     const candidatos = (db.abastecimentos || []).filter(x => (norm(x.data) === norm(obj.data) && Number(x.km || 0) === Number(obj.km || 0)) || (norm(x.data) === norm(obj.data) && norm(x.posto) === norm(obj.posto)));
                     if (candidatos.length === 0) novos.abastecimentos.push(obj);
                     else if (candidatos.some(x => compararCamposImportacao('abastecimentos', obj, x).length === 0)) ignoradosIdenticos++;
@@ -3989,7 +4275,7 @@ function importarExcel(e) {
                     }
                 } else if (tipo === 'viagem' && celulas[cols.o] && celulas[cols.d]) {
                     const ctrc = celulas[cols.nf] || 'vazio';
-                    const obj = {
+                                        const obj = {
                         id: Date.now() + (seq++), veiculo: lerPlacaLinha(cols.veic), dataSaida: fmtData(linha[cols.ds], true),
                         origem: padronizarCidadeUF(celulas[cols.o]), destino: padronizarCidadeUF(celulas[cols.d]),
                         cliente: padronizarTexto(celulas[cols.cli] || ''), empresa: celulas[cols.emp] || '',
@@ -3997,7 +4283,11 @@ function importarExcel(e) {
                         dataChegada: fmtData(linha[cols.dc], true), ctrc, frete: parseFloat(linha[cols.fr]) || 0,
                         imposto: parseFloat(linha[cols.imp]) || 0, kmRotograma: ctrc.toLowerCase() === 'vazio' ? 0 : (parseFloat(linha[cols.rot]) || 0),
                         violacoes: cols.viol >= 0 ? (parseInt(linha[cols.viol], 10) || 0) : 0,
-                        cerca: cols.cerca >= 0 ? (parseInt(linha[cols.cerca], 10) || 0) : 0
+                        cerca: cols.cerca >= 0 ? (parseInt(linha[cols.cerca], 10) || 0) : 0,
+                        rotogramaEstimado: cols.rotEst >= 0 ? String(celulas[cols.rotEst] || '').toLowerCase() === 'sim' : false,
+                        origemKm: cols.origKm >= 0 ? (celulas[cols.origKm] || '') : '',
+                        primeiraViagemPlaca: cols.primV >= 0 ? String(celulas[cols.primV] || '').toLowerCase() === 'sim' : false,
+                        incluirNaComissao: cols.incCom >= 0 ? String(celulas[cols.incCom] || '').toLowerCase() !== 'não' : true
                     };
                     const candidatos = (db.viagens || []).filter(x =>
                         (norm(x.dataSaida) === norm(obj.dataSaida) && norm(x.origem) === norm(obj.origem) && norm(x.destino) === norm(obj.destino)) ||
@@ -4019,6 +4309,44 @@ function importarExcel(e) {
                     const dup = (db.jornada?.eventos || []).find(x => x.dt === obj.dt && norm(x.macro) === norm(obj.macro));
                     if (dup) ignoradosIdenticos++;
                     else novos.jornada.push(obj);
+             } else if (tipo === 'conjunto' && celulas[cols.pl]) {
+                    const cavalo = celulas[cols.pl].trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (cavalo) {
+                        if (!db.veiculos) db.veiculos = ['PADRAO'];
+                        if (!db.veiculos.includes(cavalo)) db.veiculos.push(cavalo);
+                        if (!db.conjuntosPorPlaca) db.conjuntosPorPlaca = {};
+                        db.conjuntosPorPlaca[cavalo] = {
+                            placas: celulas[cols.comp] || cavalo,
+                            carretas: celulas[cols.car] || '',
+                            tara: parseInt(linha[cols.tara], 10) || 0,
+                            lotacao: parseInt(linha[cols.lot], 10) || 0,
+                            pbtc: parseInt(linha[cols.pbtc], 10) || 0
+                        };
+                        if (String(celulas[cols.ativo] || '').toLowerCase() === 'sim') {
+                            db.veiculoAtivo = cavalo;
+                        }
+                    }
+                } else if (tipo === 'parametro' && celulas[cols.vig]) {
+                    const vig = fmtData(linha[cols.vig]);
+                    if (vig) {
+                        if (!db.regrasVigencia) db.regrasVigencia = [];
+                        if (!db.regrasVigencia.some(r => r.vigencia === vig)) {
+                            db.regrasVigencia.push({
+                                id: Date.now() + (seq++),
+                                vigencia: vig,
+                                comissao: parseFloat(linha[cols.com]) || 0,
+                                mediaCarregado: parseFloat(linha[cols.mc]) || 0,
+                                mediaVazio: parseFloat(linha[cols.mv]) || 0,
+                                bonusViolacoes: parseFloat(linha[cols.bv]) || 0,
+                                bonusCerca: parseFloat(linha[cols.bc]) || 0,
+                                almoco: parseFloat(linha[cols.al]) || 0,
+                                janta: parseFloat(linha[cols.ja]) || 0,
+                                pernoite: parseFloat(linha[cols.pe]) || 0,
+                                dieselGaragem: parseFloat(linha[cols.dg]) || 0,
+                                arlaGaragem: parseFloat(linha[cols.ag]) || 0
+                            });
+                        }
+                    }
                 }
             });
         });
@@ -4128,9 +4456,11 @@ function confirmarImportacaoFiltrada() {
             itens: logItens
         });
         if (db.historicoImportacoes.length > 20) db.historicoImportacoes.shift();
-                if (totalAdicionados > 0) {
+                        if (totalAdicionados > 0) {
             const temSemPlaca = [...novos.viagens, ...novos.abastecimentos, ...novos.documentos].some(x => !x.veiculo || x.veiculo === 'PADRAO');
-            db.veiculoAtivo = temSemPlaca ? 'PADRAO' : 'TODOS';
+            if (!db.veiculoAtivo || db.veiculoAtivo === 'PADRAO') {
+                db.veiculoAtivo = temSemPlaca ? 'PADRAO' : 'TODOS';
+            }
             if (novos.documentos.length > 0 && usuarioAtual?.id) {
                 localStorage.removeItem(chaveUser('frotaAlertaDocsData'));
                 alertaDocsExibidoNestaSessao = false;
@@ -4212,14 +4542,14 @@ function cancelarImportacaoDuplicados() {
     alert('Importação cancelada. Nenhum registro foi alterado.');
 }
 
-const hojeStr = new Date().toISOString().slice(0,10);
+const hojeStr = dataLocalISO();
 ['a-data','m-data','d-data'].forEach(id => { const el = document.getElementById(id); if (el) el.value = hojeStr; });
 renderizarTudo();
 iniciarSessao();
 
 function abrirModalRegras() {
     if (!db.regrasVigencia) db.regrasVigencia = [];
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = dataLocalISO();
     document.getElementById('reg-data').value = hoje;
 
     const atual = obterRegraNaData(hoje);
@@ -4414,7 +4744,7 @@ function registrarMacroJornada() {
     salvarJornadaDB(j);
 }
 
-    function registrarMacroRapida(nomeMacro, tipoRegra) {
+       function registrarMacroRapida(nomeMacro, tipoRegra, btnEl = null) {
     const j = carregarJornadaDB();
     if (!j.tipos.some(t => t.nome.toLowerCase() === nomeMacro.toLowerCase())) {
         j.tipos.push({ nome: nomeMacro, tipo: tipoRegra });
@@ -4433,6 +4763,19 @@ function registrarMacroJornada() {
 
     const sel = document.getElementById('j-macro');
     if (sel) sel.value = nomeMacro;
+
+    if (btnEl) {
+        document.querySelectorAll('.grid-rapido-jornada button').forEach(b => b.classList.remove('btn-jornada-clicado'));
+        btnEl.classList.add('btn-jornada-clicado');
+        const textoOriginal = btnEl.dataset.textoOrig || btnEl.innerHTML;
+        btnEl.dataset.textoOrig = textoOriginal;
+        btnEl.innerHTML = '✅ Registrado!';
+        clearTimeout(btnEl._timerFeedback);
+        btnEl._timerFeedback = setTimeout(() => {
+            btnEl.innerHTML = textoOriginal;
+            btnEl.classList.remove('btn-jornada-clicado');
+        }, 250);
+    }
 }
 
     function excluirEventoJornada(id) {
@@ -4663,22 +5006,32 @@ const TEMPO_MAX_INATIVIDADE_ADMIN_MS = 5 * 60 * 1000; // 5 minutos
         const agora = Date.now();
         if ((agora - ultimaAtividadeAdminMs) > TEMPO_MAX_INATIVIDADE_ADMIN_MS) {
             desativarModoAdminVisual();
-            alert('🔒 Modo Administrador encerrado por inatividade (5 min). Você voltou para a tela do Motorista.');
+alert('🔒 Tempo de Administrador esgotado (5 min parado). Voltando para a tela do Motorista.');
         } else {
             ultimaAtividadeAdminMs = agora;
         }
     }, { passive: true });
 });
 
-document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') {
         if (modoAdminAtivo) ultimaAtividadeAdminMs = Date.now();
     } else if (document.visibilityState === 'visible') {
         if (modoAdminAtivo && (Date.now() - ultimaAtividadeAdminMs) > TEMPO_MAX_INATIVIDADE_ADMIN_MS) {
             desativarModoAdminVisual();
         }
-        if (navigator.onLine && localStorage.getItem(chaveUser('frotaPendenteNuvem')) === 'true') {
-            if (typeof carregarDadosDaNuvem === 'function') carregarDadosDaNuvem();
+        if (!navigator.onLine || !sb || !usuarioAtual) return;
+
+        if (localStorage.getItem(chaveUser('frotaPendenteNuvem')) === 'true') {
+            if (typeof carregarDadosDaNuvem === 'function') await carregarDadosDaNuvem();
+        } else {
+            try {
+                const syncLocal = localStorage.getItem(chaveUser('frotaUltimaSync')) || '';
+                const { data: rem } = await sb.from('frota_backups').select('atualizado_em').eq('user_id', usuarioAtual.id).maybeSingle();
+                if (rem?.atualizado_em && rem.atualizado_em > syncLocal) {
+                    await carregarDadosDaNuvem();
+                }
+            } catch (e) {}
         }
     }
 });
@@ -4770,7 +5123,7 @@ function reativarAlertaDoc(id) {
 
 function verificarDocumentosVencendo() {
     if (!usuarioAtual || alertaDocsExibidoNestaSessao) return;
-    const hojeISO = new Date().toISOString().slice(0, 10);
+    const hojeISO = dataLocalISO();
     const chaveAvisoDiario = `frotaAlertaDocsData_${usuarioAtual.id}`;
     if (localStorage.getItem(chaveAvisoDiario) === hojeISO) return;
 
@@ -4882,18 +5235,7 @@ document.addEventListener('keydown', (e) => {
         if (typeof fecharMenuEngrenagem === 'function') fecharMenuEngrenagem();
     }
 });
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.table-responsive').forEach(wrap => {
-        if (wrap.closest('#comissao')) return; // Ignora aba Comissão
-        wrap.addEventListener('scroll', () => {
-            if (wrap.scrollLeft > 15) {
-                wrap.classList.add('rolando-esq');
-            } else if (wrap.scrollLeft <= 5) {
-                wrap.classList.remove('rolando-esq');
-            }
-        }, { passive: true });
-    });
-});
+
 function atualizarEstadoRolagemTabelas() {
     document.querySelectorAll('.table-responsive').forEach(wrap => {
         if (wrap.closest('#comissao')) return;
@@ -4939,11 +5281,11 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
             <label>Data Final (Vazio = até hoje)</label>
             <input type="date" id="vinc-dt-fim">
         </div>
-        <label class="check-btn" style="width:100%; margin-bottom:12px;">
-            <input type="checkbox" id="vinc-apenas-sem-placa" checked> Apenas registros ainda SEM Placa (Não altera outros caminhões)
+                        <label class="check-btn" style="width:100%; margin-bottom:10px; font-size:0.84rem;">
+            <input type="checkbox" id="vinc-sobrescrever-placas"> ⚠️ Incluir também viagens/abast. de outras placas
         </label>
-        <label class="check-btn" style="width:100%; margin-bottom:12px;">
-            <input type="checkbox" id="vinc-docs" checked> Vincular/Desvincular também documentos SEM Placa
+        <label class="check-btn" style="width:100%; margin-bottom:12px; font-size:0.84rem;">
+            <input type="checkbox" id="vinc-sobrescrever-docs"> 📄 Incluir também documentos de outras placas
         </label>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="confirmarVinculoPeriodo()">✅ Vincular</button>
@@ -4995,7 +5337,7 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
         </div>
         <div style="display:flex; gap:8px; margin-top:12px;">
             <button class="btn-primary" onclick="salvarRegraVigencia()">💾 Salvar Nova Vigência</button>
-            <button class="btn-light" onclick="document.getElementById('modal-regras').style.display='none'; calcularComissao();">Fechar</button>
+            <button type="button" class="btn-danger" onclick="document.getElementById('modal-regras').style.display='none'; calcularComissao();">Fechar X</button>
         </div>
         <hr style="margin:15px 0;">
         <h4>Histórico de Vigências Cadastradas</h4>
@@ -5045,9 +5387,13 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
                 </div>
             </div>
         </div>
-        <div style="display:flex; gap:8px; margin-bottom:8px;">
-            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="executarExportacao('excel')">📊 Planilha Excel</button>
+                <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button type="button" class="btn-success" style="flex:1; justify-content:center;" onclick="executarExportacao('excel')">📊 Exportar Excel</button>
             <button type="button" class="btn-warning" style="flex:1; justify-content:center;" onclick="executarExportacao('pdf')">🖨️ Gerar PDF</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button type="button" class="btn-primary" style="flex:1; justify-content:center;" onclick="document.getElementById('modal-exportar').style.display='none'; document.getElementById('importExcelInput').click();">📂 Importar Planilha</button>
+            <button type="button" class="btn-light" style="flex:1; justify-content:center; border:1px solid #94a3b8;" onclick="document.getElementById('modal-exportar').style.display='none'; exportarBackupCompletoExcel();">💾 Backup Completo</button>
         </div>
         <button type="button" class="btn-light" style="width:100%; justify-content:center; border:1px solid #cbd5e1;" onclick="document.getElementById('modal-exportar').style.display='none'">Cancelar</button>
     </div>
@@ -5119,13 +5465,13 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
             <h2 style="margin:0; border:none; padding:0; font-size:1.05rem;">📜 Termo de Uso e Responsabilidade</h2>
             <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-termos').style.display='none'">Fechar X</button>
         </div>
-        <div style="flex:1; overflow-y:auto; padding:10px 4px; font-size:0.86rem; line-height:1.55; color:#334155;">
-            <p><b>1. Finalidade:</b> Ferramenta auxiliar de apontamento operacional e simulação de comissões. Não substitui documentos fiscais, tacógrafo ou ponto eletrônico oficial.</p>
-            <p><b>2. Veracidade dos Dados:</b> O operador é responsável pela exatidão dos lançamentos manuais, planilhas importadas e parâmetros cadastrados.</p>
-            <p><b>3. Senhas e Biometria:</b> O acesso é pessoal. Utilize o botão <b>Sair</b> em aparelhos compartilhados. A biometria utiliza apenas a segurança nativa do próprio celular.</p>
-            <p><b>4. Modo Offline e Backups:</b> Não limpe os dados do navegador enquanto houver lançamentos pendentes de envio (<i>status Offline</i>). Recomenda-se exportar backups periódicos em Excel.</p>
-            <p><b>5. Direção Segura:</b> Nunca utilize o aplicativo com o veículo em movimento. Faça os lançamentos apenas com o veículo estacionado em local seguro (CTB).</p>
-            <p><b>6. Privacidade e Exclusão:</b> Seus dados são exclusivos da sua conta. Ao acionar <i>Encerrar Conta</i>, uma cópia em Excel é baixada e todos os registros do servidor são apagados.</p>
+               <div style="flex:1; overflow-y:auto; padding:10px 4px; font-size:0.88rem; line-height:1.55; color:#334155;">
+            <p><b>1. Para que serve:</b> Ajuda a anotar viagens, diesel e calcular sua comissão. Não substitui nota fiscal nem tacógrafo.</p>
+            <p><b>2. Seus dados:</b> Confira sempre os números e datas antes de salvar.</p>
+            <p><b>3. Senha e Digital:</b> Não passe sua senha para ninguém. Em celular emprestado, toque no botão vermelho <b>Sair</b>.</p>
+            <p><b>4. Sem internet:</b> Pode anotar normalmente sem sinal. Não limpe os dados do navegador antes de aparecer o selo verde <b>"Salvo na Nuvem"</b>.</p>
+            <p><b>5. Segurança:</b> Nunca mexa no celular dirigindo. Pare o caminhão em local seguro para anotar.</p>
+            <p><b>6. Apagar conta:</b> Se você escolher <i>Encerrar Conta</i>, o aplicativo baixa uma planilha com seus dados e apaga tudo da internet.</p>
         </div>
         <button type="button" class="btn-primary btn-big" style="margin-top:8px;" onclick="document.getElementById('modal-termos').style.display='none'">✅ Li e Estou Ciente</button>
     </div>
@@ -5137,7 +5483,7 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
             <h2 style="margin:0; border:none; padding:0; font-size:1.05rem;">💾 Backups Automáticos (15 Dias)</h2>
             <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('modal-backups').style.display='none'">Fechar X</button>
         </div>
-        <p style="font-size:0.83rem; color:#475569; margin:8px 0;">O sistema salva automaticamente 1 cópia por dia neste aparelho e mantém os últimos <b>15 dias</b>.</p>
+        <p style="font-size:0.83rem; color:#475569; margin:8px 0;">O sistema salva automaticamente 1 cópia por dia neste aparelho e mantém os últimos <b>7 dias</b>.</p>
         <div id="lista-backups-auto" style="flex:1; overflow-y:auto; padding:4px 2px;"></div>
     </div>
 </div>
@@ -5196,8 +5542,7 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
         <p id="txt-modal-tanque" style="font-size:0.88rem; color:#334155; line-height:1.45;"></p>
         <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
             <button type="button" id="btn-tanque-sim" class="btn-success" style="width:100%; justify-content:center;">✅ Sim, completou o tanque (Cheio)</button>
-            <button type="button" id="btn-tanque-nao" class="btn-warning" style="width:100%; justify-content:center;">⏳ Não, abastecimento parcial (Posto limitado)</button>
-            <button type="button" id="btn-tanque-cancelar" class="btn-light" style="width:100%; justify-content:center; border:1px solid #cbd5e1;">🚫 Não informar mais neste ciclo</button>
+            <button type="button" id="btn-tanque-nao" class="btn-warning" style="width:100%; justify-content:center;">⏳ Não, abastecimento parcial (Posto limitado)</button><button type="button" id="btn-tanque-cancelar" class="btn-light" style="width:100%; justify-content:center; border:1px solid #cbd5e1;">🚫 Não perguntar mais neste veículo</button>
         </div>
     </div>
 </div>
