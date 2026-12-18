@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="./caminhao_banner.png" alt="Gestão de Frota & Comissão" width="100%" style="max-height:220px; object-fit:cover; border-radius:10px;">
-</p>
-
 # 🚛 Gestão de Frota & Comissão (PWA Offline-First)
 
 Aplicativo web progressivo (PWA) desenvolvido para motoristas e gestores de frota controlarem viagens, abastecimentos, jornada de trabalho, diárias, vencimentos de documentos, rotogramas e fechamento de comissão — com funcionamento **100% offline** na estrada e sincronização automática em nuvem.
