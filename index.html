@@ -108,7 +108,20 @@
     position: sticky;
     top: 0;
     background: #f8fafc;
-    z-index: 2;
+    z-index: 5;
+}
+.table-responsive.modo-selecao thead th.col-chk-lote {
+    display: table-cell !important;
+    background: #f8fafc;
+    z-index: 6;
+}
+.table-responsive tbody .chk-lote {
+    position: relative;
+    z-index: 1;
+}
+#tabela-abastecimentos td:nth-child(3) {
+    white-space: normal;
+    min-width: 150px;
 }
         .menu-engrenagem-wrap { position: relative; display: inline-block; }
         .menu-engrenagem-dropdown {
@@ -342,7 +355,7 @@ button:active, .btn-file:active {
 
         <!-- LINHA 3: Barra simétrica exclusiva do Administrador (3 colunas alinhadas) -->
     <div class="header-actions no-print admin-only" style="display:none; width:100%; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.2); grid-template-columns: repeat(3, 1fr); gap:6px;">
-        <button type="button" class="btn-primary btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="vincularPorPeriodo(event)">🔗 Vínculo</button>
+        <button type="button" class="btn-primary btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="vincularPorPeriodo(event)">🚛 Veículos</button>
         <button type="button" id="btn-toggle-admin" class="btn-warning btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="alternarModoAdmin()">🔓 Sair Admin</button>
         <button type="button" class="btn-light btn-sm" style="width:100%; justify-content:center; padding:8px 6px;" onclick="abrirLixeira()">🗑️ Lixeira<span id="qtd-lixeira"></span></button>
     </div>
@@ -3055,11 +3068,11 @@ function excluirLoteTabela(col) {
         });
     }
 
-    const chkHeader = document.querySelector(`#barra-lote-${col}`)?.parentElement?.querySelector('thead .chk-lote');
+        const chkHeader = document.querySelector(`#barra-lote-${col}`)?.parentElement?.querySelector('thead .chk-lote');
     if (chkHeader) chkHeader.checked = false;
-    atualizarBarraLote(col);
     verificarPlacasSemRegistros(true);
     salvarDB();
+    atualizarBarraLote(col);
 }
 
 function toggleTodosLixeira(marcado) {
@@ -3651,6 +3664,9 @@ if (tbMacrosAntiga) tbMacrosAntiga.innerHTML = db.macros.slice().reverse().map(m
         if (typeof renderizarJornada === 'function') renderizarJornada();
     if (typeof calcularComissao === 'function') calcularComissao();
     setTimeout(atualizarEstadoRolagemTabelas, 50);
+        ['viagens', 'abastecimentos', 'jornada', 'diarias', 'documentos', 'rotogramas'].forEach(c => {
+        if (typeof atualizarBarraLote === 'function') atualizarBarraLote(c);
+    });
 }
 
 function mascaraDataBR(el) {
@@ -5262,15 +5278,15 @@ window.addEventListener('resize', atualizarEstadoRolagemTabelas);
 
 </script>
 
-<!-- Modal de Vínculo por Período com Calendário -->
+<!-- Modal de Cadastro e Vínculo de Veículos -->
 <div id="modal-vincular" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:10020; align-items:center; justify-content:center; padding:15px;">
     <div class="card" style="width:100%; max-width:400px; margin:0;">
-        <h2 id="modal-vinc-titulo">🔗 Vincular Período ao Veículo</h2>
+        <h2 id="modal-vinc-titulo">🚛 Veículos & Vínculo por Período</h2>
         <div class="form-group" style="margin-bottom:10px;">
-            <label>Placa de Destino</label>
-                        <div class="input-with-btn">
+            <label>Placa do Veículo (Selecione ou cadastre nova)</label>
+            <div class="input-with-btn">
                 <select id="vinc-placa-destino"></select>
-                <button type="button" class="btn-primary btn-sm" onclick="cadastrarPlacaNoVinculo()">+ Nova</button>
+                <button type="button" class="btn-primary btn-sm" onclick="cadastrarPlacaNoVinculo()">+ Nova Placa</button>
             </div>
         </div>
         <div class="form-group" style="margin-bottom:10px;">
